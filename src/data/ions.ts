@@ -89,7 +89,7 @@ export const IONS: Record<string, Ion> = {
   },
   "[Cu(NH3)4]2+": {
     id: "[Cu(NH3)4]2+", nameZh: "四氨合铜离子", nameEn: "Tetraamminecopper(II) ion", formula: "[Cu(NH3)4]2+", charge: 2,
-    molarMass: 131.67, colorAq: { r: 30, g: 60, b: 190, a: 1 },
+    molarMass: 131.67, colorAq: { r: 25, g: 65, b: 215, a: 1 },
   },
   "[Ag(NH3)2]+": {
     id: "[Ag(NH3)2]+", nameZh: "银氨配离子", nameEn: "Diamminesilver(I) ion", formula: "[Ag(NH3)2]+", charge: 1,
@@ -149,7 +149,7 @@ export const IONS: Record<string, Ion> = {
   },
   "ClO-": {
     id: "ClO-", nameZh: "次氯酸根离子", nameEn: "Hypochlorite ion", formula: "ClO-", charge: -1,
-    molarMass: 51.45,
+    molarMass: 51.45, deltaHfAq: -107.1,
   },
   "HSO3-": {
     id: "HSO3-", nameZh: "亚硫酸氢根离子", nameEn: "Bisulfite ion", formula: "HSO3-", charge: -1,

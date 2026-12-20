@@ -11,6 +11,7 @@ export default function SynthesisPanel() {
   const vessel = useLabStore((s) => (selectedVesselId ? s.vessels[selectedVesselId] : undefined));
   const vesselMeta = useLabStore((s) => s.vesselMeta);
   const [activeGoal, setActiveGoal] = useState<string | null>(null);
+  const [evalTick, setEvalTick] = useState(0);
   const [anode, setAnode] = useState("Zn");
   const [cathode, setCathode] = useState("Cu");
 
@@ -59,9 +60,10 @@ export default function SynthesisPanel() {
         </div>
       ) : activeGoal ? (
         <div style={{ marginTop: 10 }}>
-          <button className="btn-primary" onClick={() => setActiveGoal(activeGoal)}>检测当前产物</button>
+          <button className="btn-primary" onClick={() => { setActiveGoal(activeGoal); setEvalTick((n) => n + 1); }}>检测当前产物</button>
           {(() => {
             const r = evaluateSynthesisGoal(activeGoal, vessel);
+            void evalTick;
             return (
               <div style={{ fontSize: 12, marginTop: 8, color: r.pass ? "#52e08a" : "#a8b6cc" }}>
                 {r.pass ? "✓ 已达成目标！ " : ""}{r.detail}

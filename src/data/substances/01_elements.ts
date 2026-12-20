@@ -289,6 +289,8 @@ export const ELEMENTS: Record<string, Substance> = {
     safety: { health: 3, flammability: 0, instability: 1, special: ["TOX", "OX"] },
     colorGas: { r: 210, g: 230, b: 130, a: 0.5 },
     odorTag: "刺激性气味",
+    redoxHalfReactions: [ { id: "Cl2/Cl-", description: "Cl2 + 2e- -> 2Cl-", electrons: 2, E0: 1.36, medium: "any",
+      oxidizedSide: [{ ionId: "Cl2", stoichiometry: 1 }], reducedSide: [{ ionId: "Cl-", stoichiometry: 2 }] } ],
   },
   "Br2": {
     id: "Br2", nameZh: "液溴", nameEn: "Bromine", formula: "Br2", category: "nonmetal",
@@ -298,6 +300,8 @@ export const ELEMENTS: Record<string, Substance> = {
     safety: { health: 3, flammability: 0, instability: 1, special: ["COR", "TOX"] },
     colorAq: { r: 190, g: 90, b: 20, a: 1 },
     odorTag: "刺激性气味",
+    redoxHalfReactions: [ { id: "Br2/Br-", description: "Br2 + 2e- -> 2Br-", electrons: 2, E0: 1.07, medium: "any",
+      oxidizedSide: [{ ionId: "Br2", stoichiometry: 1 }], reducedSide: [{ ionId: "Br-", stoichiometry: 2 }] } ],
   },
   "I2": {
     id: "I2", nameZh: "碘单质", nameEn: "Iodine", formula: "I2", category: "nonmetal",
@@ -307,6 +311,8 @@ export const ELEMENTS: Record<string, Substance> = {
     safety: { health: 2, flammability: 1, instability: 0 },
     colorSolid: { r: 60, g: 20, b: 80, a: 1 }, colorGas: { r: 150, g: 50, b: 170, a: 0.6 },
     odorTag: "刺激性气味",
+    redoxHalfReactions: [ { id: "I2/I-", description: "I2 + 2e- -> 2I-", electrons: 2, E0: 0.54, medium: "any",
+      oxidizedSide: [{ ionId: "I2", stoichiometry: 1 }], reducedSide: [{ ionId: "I-", stoichiometry: 2 }] } ],
   },
   "S": {
     id: "S", nameZh: "硫黄", nameEn: "Sulfur", formula: "S", category: "nonmetal",

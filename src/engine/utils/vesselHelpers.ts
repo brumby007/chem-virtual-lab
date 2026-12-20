@@ -50,7 +50,7 @@ export function totalDissolvedMoles(vessel: Vessel): number {
 }
 
 /** 创建一个全新的空容器 */
-export function createVessel(id: string, initialTemperatureC = 25, volumeL = 1.0): Vessel {
+export function createVessel(id: string, initialTemperatureC = 25, volumeL = 0): Vessel {
   return {
     id,
     moles: new Map(),

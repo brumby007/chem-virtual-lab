@@ -24,7 +24,10 @@ export default function DosingModal({ substance, onClose }: { substance: Substan
   const [concMolPerL, setConcMolPerL] = useState(0.1);
 
   const computeMoles = (): number => {
-    if (mode === "mass") return massG / substance.molarMass;
+    if (mode === "mass") {
+      if (!(substance.molarMass > 0)) return NaN; // 混合物缺少有效摩尔质量：禁止按质量折算，避免 Infinity/NaN 污染状态
+      return massG / substance.molarMass;
+    }
     if (mode === "mole") return moleValue;
     return (volumeMl / 1000) * concMolPerL;
   };
@@ -35,7 +38,7 @@ export default function DosingModal({ substance, onClose }: { substance: Substan
       vid = addVessel();
     }
     const moles = computeMoles();
-    if (!(moles > 0)) return;
+    if (!Number.isFinite(moles) || !(moles > 0)) return;
     if (isSolid && asSolidPile) {
       addReagentSolid(vid, substance.id, moles);
     } else {
@@ -45,6 +48,7 @@ export default function DosingModal({ substance, onClose }: { substance: Substan
   };
 
   const moles = computeMoles();
+  const molesValid = Number.isFinite(moles) && moles > 0;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -137,13 +141,15 @@ export default function DosingModal({ substance, onClose }: { substance: Substan
           </div>
         )}
 
-        <div style={{ fontSize: 11, color: "#6b7a93" }}>
-          折算摩尔数：约 {moles.toFixed(5)} mol（{(moles * substance.molarMass).toFixed(3)} g）
+        <div style={{ fontSize: 11, color: molesValid ? "#6b7a93" : "#ff5d6c" }}>
+          {molesValid
+            ? `折算摩尔数：约 ${moles.toFixed(5)} mol（${(moles * substance.molarMass).toFixed(3)} g）`
+            : "该物质缺少有效摩尔质量（molarMass=0），无法按质量折算；请改用「摩尔数」或「体积/浓度」模式投料。"}
         </div>
 
         <div className="modal-actions">
           <button className="btn-secondary" onClick={onClose}>取消</button>
-          <button className="btn-primary" onClick={handleConfirm}>确认加入</button>
+          <button className="btn-primary" onClick={handleConfirm} disabled={!molesValid}>确认加入</button>
         </div>
       </div>
     </div>

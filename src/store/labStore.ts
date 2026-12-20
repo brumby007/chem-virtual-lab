@@ -16,6 +16,7 @@ import {
 import { labAudioEngine } from "../audio/LabAudioEngine";
 import { getApparatusDef } from "../data/apparatusDefinitions";
 import { transportSolverTick } from "../engine/solvers/transportSolver";
+import { cloneVessel } from "../engine/utils/vesselHelpers";
 import { createConnection, removeConnectionsOfVessel, type ApparatusConnection, type ConnectionKind } from "../engine/apparatusGraph";
 
 const MAX_LOG = 60;
@@ -226,7 +227,6 @@ export const useLabStore = create<LabState>((set, get) => ({
     const vessel = vessels[vesselId];
     if (!vessel || moles <= 0) return;
     const substance = SUBSTANCES_V2[substanceId];
-    const before = captureSnapshot(vessel);
     // 容器仍接近全空(没有任何液体介质)时，往里倒入的纯液体(乙醇/四氯化碳/液体石蜡/
     // 浓酸等)本身就是起始介质——必须按它自己的密度把体积加进 volumeL，否则后面任何
     // "摩尔数/体积=浓度"的计算都会除以0或除以一个凭空存在的满容量体积。
@@ -235,6 +235,9 @@ export const useLabStore = create<LabState>((set, get) => ({
       vessel.volumeL += (moles * substance.molarMass) / (substance.density * 1000);
     }
     engine.addReagentWithThermalEffect(vessel, substanceId, moles);
+    // 差分基线取在"试剂已投入、Tick 尚未推进"的时刻：投料本身是操作输入，
+    // 不是化学反应产物；这样首 Tick 内即完全消耗的固体/离子也会如实出现在"被消耗"一侧。
+    const before = captureSnapshot(vessel);
     get().tick(vesselId, 1);
     const capacityMl = getApparatusDef(get().vesselMeta[vesselId]?.apparatusId ?? "beaker").capacityMl || 250;
     const fillRatio = Math.max(0, Math.min(1, (vessel.volumeL * 1000) / capacityMl));
@@ -278,7 +281,7 @@ export const useLabStore = create<LabState>((set, get) => ({
     recordTransformation(set, get, vesselId, before, "一键清空/清洗容器");
     const name = get().vesselMeta[vesselId]?.name ?? vesselId;
     log(set, vesselId, `清空并清洗了「${name}」`);
-    set((s) => ({ version: s.version + 1 }));
+    set((s) => ({ vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) }, version: s.version + 1 }));
   },
 
   addReagentSolid: (vesselId, substanceId, moles) => {
@@ -286,8 +289,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     const vessel = vessels[vesselId];
     if (!vessel || moles <= 0) return;
     const substance = SUBSTANCES_V2[substanceId];
-    const before = captureSnapshot(vessel);
     engine.addSolidReagent(vessel, substanceId, moles);
+    const before = captureSnapshot(vessel);
     get().tick(vesselId, 1);
     const isGranular = substance?.category === "metal" || (substance?.density ?? 0) > 3;
     if (isGranular) labAudioEngine.playGranularDrop(vesselId, vessel.volumeL > 0.01);
@@ -334,7 +337,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const v = s.vessels[vesselId];
       if (!v) return {};
       v.heatInputRateW = watts;
-      return { vessels: { ...s.vessels }, version: s.version + 1 };
+      return { vessels: { ...s.vessels, [vesselId]: cloneVessel(v) }, version: s.version + 1 };
     });
     log(set, vesselId, `设置加热/制冷功率为 ${watts} W`);
     if (before) recordTransformation(set, get, vesselId, before, `设置加热/制冷功率为 ${watts} W`);
@@ -345,7 +348,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const vessel = s.vessels[vesselId];
       if (!vessel) return {};
       vessel.uvOrSparkActive = on ?? !vessel.uvOrSparkActive;
-      return { vessels: { ...s.vessels }, version: s.version + 1 };
+      return { vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) }, version: s.version + 1 };
     });
     log(set, vesselId, `切换点火源(本生灯/电火花/紫外灯)状态`);
   },
@@ -355,7 +358,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const vessel = s.vessels[vesselId];
       if (!vessel) return {};
       vessel.appliedVoltage = volts > 0 ? volts : undefined;
-      return { vessels: { ...s.vessels }, version: s.version + 1 };
+      return { vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) }, version: s.version + 1 };
     });
     log(set, vesselId, `设置直流电源电压为 ${volts} V`);
   },
@@ -365,7 +368,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const vessel = s.vessels[vesselId];
       if (!vessel) return {};
       vessel.electrodeMaterial = { anode, cathode };
-      return { vessels: { ...s.vessels }, version: s.version + 1 };
+      return { vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) }, version: s.version + 1 };
     });
   },
 
@@ -374,7 +377,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const vessel = s.vessels[vesselId];
       if (!vessel) return {};
       vessel.isSealed = on ?? !vessel.isSealed;
-      return { vessels: { ...s.vessels }, version: s.version + 1 };
+      return { vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) }, version: s.version + 1 };
     });
     log(set, vesselId, `切换容器密闭状态`);
   },
@@ -384,7 +387,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const vessel = s.vessels[vesselId];
       if (!vessel) return {};
       vessel.ventilationActive = on ?? !vessel.ventilationActive;
-      return { vessels: { ...s.vessels }, version: s.version + 1 };
+      return { vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) }, version: s.version + 1 };
     });
   },
 
@@ -402,7 +405,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       const prevEvents = s.eventLog[vesselId] ?? [];
       const prevIncidents = s.incidentLog[vesselId] ?? [];
       return {
-        vessels: { ...s.vessels, [vesselId]: vessel },
+        vessels: { ...s.vessels, [vesselId]: cloneVessel(vessel) },
         tSeconds: { ...s.tSeconds, [vesselId]: nextT },
         eventLog: {
           ...s.eventLog,
@@ -423,17 +426,19 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   tickAll: (dtSeconds) => {
-    const { vesselOrder, running, vessels, vesselMeta, connections, previousTemperatureK } = get();
+    const { vesselOrder, running, vesselMeta, connections, previousTemperatureK } = get();
     for (const id of vesselOrder) {
       if (running[id]) get().tick(id, dtSeconds);
     }
-    // 跨容器传质：在所有单容器 Tick 结算完之后，按装置拓扑图做一次导管/滴加传质。
+    // 跨容器传质：在所有单容器 Tick 结算完之后，按装置拓扑图做一次导管/滴加/盐桥传质。
     if (connections.length > 0) {
+      const latestVessels = get().vessels;
       const vesselApparatusIds: Record<string, string> = {};
       for (const id of vesselOrder) vesselApparatusIds[id] = vesselMeta[id]?.apparatusId ?? "beaker";
       const tSeconds = get().tSeconds[vesselOrder[0]] ?? 0;
-      const result = transportSolverTick(vessels, vesselApparatusIds, connections, previousTemperatureK, dtSeconds, tSeconds);
-      if (result.events.length > 0 || result.incidents.length > 0) {
+      const result = transportSolverTick(latestVessels, vesselApparatusIds, connections, previousTemperatureK, dtSeconds, tSeconds);
+      const changed = result.events.length > 0 || result.incidents.length > 0 || connections.length > 0;
+      if (changed) {
         set((s) => {
           const eventLog = { ...s.eventLog };
           const incidentLog = { ...s.incidentLog };
@@ -444,7 +449,11 @@ export const useLabStore = create<LabState>((set, get) => ({
               labAudioEngine.playGlassCrackAndAlert(conn.fromVesselId);
             }
           }
-          return { eventLog, incidentLog, vessels: { ...s.vessels }, version: s.version + 1 };
+          const nextVessels = { ...s.vessels };
+          for (const id of vesselOrder) {
+            if (latestVessels[id]) nextVessels[id] = cloneVessel(latestVessels[id]);
+          }
+          return { eventLog, incidentLog, vessels: nextVessels, version: s.version + 1 };
         });
       }
     }

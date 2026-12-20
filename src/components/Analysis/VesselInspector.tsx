@@ -57,7 +57,7 @@ export default function VesselInspector({ vesselId }: { vesselId: string }) {
           return (
             <div key={g.gasId} className="gas-strip-row" style={{ borderBottom: "1px solid #2c3850" }}>
               <span style={{ width: 10, height: 10, borderRadius: "50%", background: g.colorRGBA, display: "inline-block" }} />
-              <span style={{ flex: 1 }}>{s?.nameZh ?? g.gasId} ({g.gasId})</span>
+              <span style={{ flex: 1 }}>{s?.nameZh ?? g.gasId} ({g.gasId}(g))</span>
               <span style={{ color: "#a8b6cc" }}>{mL.toFixed(1)} mL</span>
               {s?.safety.special?.includes("TOX") && <span style={{ color: "#ff5d6c", fontSize: 10 }}>⚠毒</span>}
             </div>

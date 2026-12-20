@@ -68,6 +68,7 @@ class LabAudioEngineImpl {
   }
 
   setMasterVolume(v: number): void {
+    if (!Number.isFinite(v)) return;
     this.masterVolume = Math.max(0, Math.min(1, v));
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.masterVolume, this.ctx.currentTime, WEIGHT_SMOOTH);
@@ -131,13 +132,14 @@ class LabAudioEngineImpl {
     if (!this.isReady()) return;
     const ch = this.getOrCreateChannel(vesselId);
     if (!ch || !this.ctx) return;
+    const finite = (x: number) => (Number.isFinite(x) ? x : 0);
     ch.bus.gain.setTargetAtTime(isSelected ? SELECTED_WEIGHT : AMBIENT_WEIGHT, this.ctx.currentTime, WEIGHT_SMOOTH);
-    ch.boiling.update(params.heatIntensity, params.boilingIntensity);
+    ch.boiling.update(finite(params.heatIntensity), finite(params.boilingIntensity));
     ch.boiling.maybeTriggerBubble();
-    ch.gasHiss.update(params.gasRate);
-    ch.frost.update(params.endothermicIntensity);
+    ch.gasHiss.update(finite(params.gasRate));
+    ch.frost.update(finite(params.endothermicIntensity));
     ch.frost.maybeTriggerCrackle();
-    ch.instruments.updateHeater(params.heaterActive, params.heatIntensity);
+    ch.instruments.updateHeater(params.heaterActive, finite(params.heatIntensity));
     ch.instruments.updateStirrer(params.stirring);
     ch.instruments.maybeTriggerStirKnock();
     ch.instruments.updateVentilation(params.ventilation);

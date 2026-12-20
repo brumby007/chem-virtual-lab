@@ -8,6 +8,7 @@ import { useLabAudioSync } from "./audio/useLabAudioSync";
 import { labAudioEngine } from "./audio/LabAudioEngine";
 import SoundTestPanel from "./audio/SoundTestPanel";
 import { PRESETS } from "./engine/presets";
+import { SUBSTANCES_V2 } from "./data/substances/merged";
 
 export default function App() {
   const addVessel = useLabStore((s) => s.addVessel);
@@ -41,7 +42,7 @@ export default function App() {
     <div className="app-shell">
       <div className="app-header">
         <span className="title">⚗ 高自由度计算化学虚拟实验室</span>
-        <span style={{ fontSize: 11, color: "#6b7a93" }}>322 种真实物质 · 8 大求解器驱动 · 第一性原理计算</span>
+        <span style={{ fontSize: 11, color: "#6b7a93" }}>{Object.keys(SUBSTANCES_V2).length} 种真实物质 · 8 大求解器驱动 · 第一性原理计算</span>
         <div style={{ flex: 1 }} />
         <select
           defaultValue=""

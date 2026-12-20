@@ -6,7 +6,7 @@ import { IONS } from "../data/ions";
 import { addMoles, cloneVessel, getMoles, setMoles, solidKey, createVessel } from "./utils/vesselHelpers";
 
 import { phaseSolverTick } from "./solvers/phaseSolver";
-import { acidBaseSolverTick, solveExactPH, buildWeakSystems, polyproticFractions, baseProtonatedFraction } from "./solvers/acidBaseSolver";
+import { acidBaseSolverTick, solveExactPH, computeNetChargeMol } from "./solvers/acidBaseSolver";
 import { precipitationSolverTick } from "./solvers/precipitationSolver";
 import { coordinationSolverTick } from "./solvers/coordinationSolver";
 import { redoxElectroSolverTick } from "./solvers/redoxElectroSolver";
@@ -34,7 +34,7 @@ export class SimulationEngine {
     this.ions = ions;
   }
 
-  createVessel(id: string, initialTemperatureC = 25, volumeL = 1.0): Vessel {
+  createVessel(id: string, initialTemperatureC = 25, volumeL = 0): Vessel {
     return createVessel(id, initialTemperatureC, volumeL);
   }
 
@@ -88,11 +88,13 @@ export class SimulationEngine {
       deltaH = moles * (productsHf - substance.deltaHf);
       this.addReagent(vessel, substanceId, moles);
     } else {
-      const before = new Map(vessel.moles);
+      // 弱电解质/非电解质以分子态直接加入：容器内化学组成只是"多了一份该物质"，
+      // 其自身标准生成焓并不是反应放热（否则每加一次有机物都会凭空沸腾），
+      // 真正的溶解/水合放热由后续 hydrationRuleSolverTick 通过反应前后快照结算。
       this.addReagent(vessel, substanceId, moles);
-      deltaH = computeDeltaH(before, vessel.moles, thermoCtx);
+      deltaH = 0;
     }
-    const { deltaTK } = applyThermalChange(vessel, deltaH, thermoCtx, dtSecondsForHeatCapacity);
+    const { deltaTK } = applyThermalChange(vessel, deltaH, thermoCtx, dtSecondsForHeatCapacity, false);
     return { deltaH_kJ: deltaH, deltaTK };
   }
 
@@ -108,12 +110,28 @@ export class SimulationEngine {
     tSeconds: number,
     // 溶解度曲线是"对水"的曲线，水量必须按字面H2O摩尔数算，不能用"总液相体积"
     // 冒充水量——否则液体石蜡、乙醇等非水介质也会被当成水去溶解任何盐类。
-    waterMassG = (vessel.moles.get("H2O") ?? 0) * 18.015
+    // 兼容旧式"以体积初始化的水溶液"场景（无任何非水液相且未显式写 H2O 键时，
+    // 将容器体积视为水相体积）。
+    waterMassG?: number
   ): TickResult {
     const events: SolverEvent[] = [];
     const incidents: SafetyIncident[] = [];
     const previousTemperatureK = vessel.temperatureK;
     let totalDeltaH = 0;
+    if (waterMassG === undefined) {
+      if (vessel.moles.has("H2O")) {
+        waterMassG = (vessel.moles.get("H2O") ?? 0) * 18.015;
+      } else {
+        let hasNonWaterLiquid = false;
+        for (const [k, n] of vessel.moles.entries()) {
+          if (n <= 1e-12) continue;
+          const bare = k.replace(/\((s|g|l)\)$/, "");
+          const s = this.substances[bare];
+          if (s && s.stateAtSTP === "liquid" && bare !== "H2O") { hasNonWaterLiquid = true; break; }
+        }
+        waterMassG = !hasNonWaterLiquid && vessel.volumeL > 1e-9 ? vessel.volumeL * 1000 : 0;
+      }
+    }
 
     const phaseCtx = { substances: this.substances };
     const acidBaseCtx = { substances: this.substances, ions: this.ions };
@@ -125,20 +143,37 @@ export class SimulationEngine {
     const safetyCtx = { substances: this.substances };
 
     // 1. 溶解/相变/分配
-    const snapshotBeforePhase = new Map(vessel.moles);
-    events.push(...phaseSolverTick(vessel, phaseCtx, waterMassG));
+    const phaseEvents = phaseSolverTick(vessel, phaseCtx, waterMassG);
+    events.push(...phaseEvents);
+    const snapshotAfterPhase = new Map(vessel.moles);
 
-    // 1.5 固体遇水直接反应（CaO/Na2O2/无水CuSO4/TiCl4等，详见 hydrationRuleSolver）
-    events.push(...hydrationRuleSolverTick(vessel, { substances: this.substances }));
+    // 1.5 固体遇水/遇酸直接反应（CaO/Na2O2/TiCl4/CaCO3+HCl/84+洁厕灵等，详见 hydrationRuleSolver）
+    events.push(...hydrationRuleSolverTick(vessel, { substances: this.substances, ions: this.ions }));
     const snapshotAfterHydration = new Map(vessel.moles);
     {
-      const deltaH0 = computeDeltaH(snapshotBeforePhase, vessel.moles, thermoCtx);
+      // 仅把"水合/遇酸反应"与"升华"计入即时焓变；溶解度曲线驱动的溶解/结晶不直接反馈温度，
+      // 否则蒸发-结晶反复放热/吸热会在无环境换热的简化模型里出现温度振荡。
+      let deltaH0 = computeDeltaH(snapshotAfterPhase, vessel.moles, thermoCtx);
+      for (const ev of phaseEvents) {
+        const d = ev.data as { substanceId?: string; gasId?: string; sublimedMol?: number } | undefined;
+        if (d?.substanceId && d.gasId && typeof d.sublimedMol === "number") {
+          const solidS = this.substances[d.substanceId];
+          const gasS = this.substances[d.gasId];
+          if (solidS && gasS) {
+            deltaH0 += d.sublimedMol * (gasS.deltaHf - solidS.deltaHf);
+          }
+        }
+      }
       totalDeltaH += deltaH0;
-      applyThermalChange(vessel, deltaH0, thermoCtx, dtSeconds);
+      applyThermalChange(vessel, deltaH0, thermoCtx, dtSeconds, true);
     }
 
     // 2. 酸碱平衡 / pH（只读计算，不改变物质的量，但会写入 history）
     events.push(...acidBaseSolverTick(vessel, acidBaseCtx, tSeconds));
+    // H+/OH- 是 pH 求解缓存，不是持续累积的反应物池：以本步求解结果作为后续焓差基线，
+    // 避免跨 Tick 的缓存微调被误算成化学反应的"幻影 ΔH"。
+    snapshotAfterHydration.set("H+", vessel.moles.get("H+") ?? 0);
+    snapshotAfterHydration.set("OH-", vessel.moles.get("OH-") ?? 0);
 
     // 3. 沉淀溶解平衡
     events.push(...precipitationSolverTick(vessel, precipCtx));
@@ -154,7 +189,7 @@ export class SimulationEngine {
       // 用"水合反应之后"的快照做基线，避免 1.5 步已经结算过的焓变被重复计入。
       const deltaH = computeDeltaH(snapshotAfterHydration, vessel.moles, thermoCtx);
       totalDeltaH += deltaH;
-      applyThermalChange(vessel, deltaH, thermoCtx, dtSeconds);
+      applyThermalChange(vessel, deltaH, thermoCtx, dtSeconds, false);
     }
 
     // 7. 有机反应推导
@@ -163,7 +198,7 @@ export class SimulationEngine {
     {
       const deltaH2 = computeDeltaH(snapshotBeforeOrganic, vessel.moles, thermoCtx);
       totalDeltaH += deltaH2;
-      applyThermalChange(vessel, deltaH2, thermoCtx, dtSeconds);
+      applyThermalChange(vessel, deltaH2, thermoCtx, dtSeconds, false);
     }
 
     // 8. 实验室安全与极限物理
@@ -211,30 +246,7 @@ export class SimulationEngine {
    * 像氨水这样的弱碱存在时，净电荷会被系统性地算偏。
    */
   netChargeMol(vessel: Vessel): number {
-    let total = 0;
-    for (const [key, n] of vessel.moles.entries()) {
-      if (key.endsWith("(s)") || key.endsWith("(g)")) continue;
-      const ion = this.ions[key];
-      if (ion) total += ion.charge * n;
-    }
-
-    const V = Math.max(vessel.volumeL, 1e-9);
-    const Hplus = getMoles(vessel, "H+") / V || 1e-7;
-    for (const sys of buildWeakSystems(this.substances)) {
-      const Ctotal = getMoles(vessel, sys.substanceId) / V;
-      if (Ctotal <= 0) continue;
-      const substance = this.substances[sys.substanceId];
-      if (sys.kind === "acid" && substance.pKa) {
-        const fractions = polyproticFractions(substance.pKa, Hplus);
-        fractions.forEach((frac, idx) => {
-          total += -(idx + 1) * Ctotal * frac * V;
-        });
-      } else if (sys.kind === "base" && substance.pKb) {
-        const fracProtonated = baseProtonatedFraction(substance.pKb[0], Hplus);
-        total += 1 * Ctotal * fracProtonated * V;
-      }
-    }
-    return total;
+    return computeNetChargeMol(vessel, { substances: this.substances, ions: this.ions });
   }
 }
 

@@ -41,7 +41,7 @@ export const INDICATORS_REAGENTS: Record<string, Substance> = {
   "Litmus": {
     id: "Litmus", nameZh: "石蕊", nameEn: "Litmus", formula: "NaturalMixture", category: "indicator",
     cas: "1393-92-6",
-    molarMass: 0.0, stateAtSTP: "solid", density: 1.3, meltingPoint: 200, boilingPoint: 250,
+    molarMass: 250.0, stateAtSTP: "solid", density: 1.3, meltingPoint: 200, boilingPoint: 250,
     specificHeat: 1.2, polarityLogP: -1.0, deltaHf: -500.0, entropyS: 400.0,
     safety: { health: 0, flammability: 0, instability: 0 },
     colorAq: { r: 220, g: 40, b: 40, a: 1 },
@@ -103,7 +103,7 @@ export const INDICATORS_REAGENTS: Record<string, Substance> = {
   },
   "Anthocyanin": {
     id: "Anthocyanin", nameZh: "紫甘蓝花青素", nameEn: "Anthocyanin", formula: "PlantPigmentMixture", category: "indicator",
-    molarMass: 0.0, stateAtSTP: "aqueous", density: 1.05, meltingPoint: -5, boilingPoint: 100,
+    molarMass: 287.0, stateAtSTP: "aqueous", density: 1.05, meltingPoint: -5, boilingPoint: 100,
     specificHeat: 4.0, polarityLogP: -1.5, deltaHf: -600.0, entropyS: 400.0,
     safety: { health: 0, flammability: 0, instability: 0 },
     colorAq: { r: 150, g: 40, b: 160, a: 1 },
@@ -111,7 +111,7 @@ export const INDICATORS_REAGENTS: Record<string, Substance> = {
   },
   "UniversalIndicator": {
     id: "UniversalIndicator", nameZh: "通用混合指示剂", nameEn: "Universal indicator", formula: "RainbowMixture", category: "indicator",
-    molarMass: 0.0, stateAtSTP: "aqueous", density: 0.86, meltingPoint: -20, boilingPoint: 78,
+    molarMass: 320.0, stateAtSTP: "aqueous", density: 0.86, meltingPoint: -20, boilingPoint: 78,
     specificHeat: 2.4, polarityLogP: -0.5, deltaHf: -400.0, entropyS: 350.0,
     safety: { health: 1, flammability: 3, instability: 0 },
     odorTag: "多种指示剂按配比混合的乙醇/水溶液，pH 1–14 呈现连续彩虹色变化（红橙黄绿蓝紫）",

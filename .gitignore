@@ -5,3 +5,8 @@ dist/
 .DS_Store
 Thumbs.db
 coverage/
+tests/qa-audit/screenshots/
+tests/qa-audit/__pycache__/
+tests/qa-audit/*.out.txt
+tests/qa-audit/e2e_*.json
+tsconfig.tsbuildinfo

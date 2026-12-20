@@ -12,7 +12,14 @@ export const KSP_TABLE: Record<string, { Ksp: number; cationIonId: string; catio
   "Mg(OH)2": { Ksp: 5.61e-12, cationIonId: "Mg2+", cationStoich: 1, anionIonId: "OH-",   anionStoich: 2 },
   MgCO3:   { Ksp: 6.82e-6,  cationIonId: "Mg2+", cationStoich: 1, anionIonId: "CO3^2-", anionStoich: 1 },
   CaSO4:   { Ksp: 4.93e-5,  cationIonId: "Ca2+", cationStoich: 1, anionIonId: "SO4^2-", anionStoich: 1 },
-  // —— 以下为可扩展占位（数据来源于常见无机化学 Ksp 表，补充物质时追加即可）——
+  PbI2:    { Ksp: 7.1e-9,   cationIonId: "Pb2+", cationStoich: 1, anionIonId: "I-",     anionStoich: 2 },
+  AgBr:    { Ksp: 5.0e-13,  cationIonId: "Ag+",  cationStoich: 1, anionIonId: "Br-",    anionStoich: 1 },
+  AgI:     { Ksp: 8.3e-17,  cationIonId: "Ag+",  cationStoich: 1, anionIonId: "I-",     anionStoich: 1 },
+  PbSO4:   { Ksp: 1.6e-8,   cationIonId: "Pb2+", cationStoich: 1, anionIonId: "SO4^2-", anionStoich: 1 },
+  BaCO3:   { Ksp: 5.1e-9,   cationIonId: "Ba2+", cationStoich: 1, anionIonId: "CO3^2-", anionStoich: 1 },
+  "Fe(OH)2": { Ksp: 4.9e-17, cationIonId: "Fe2+", cationStoich: 1, anionIonId: "OH-", anionStoich: 2 },
+  "Fe(OH)3": { Ksp: 2.8e-39, cationIonId: "Fe3+", cationStoich: 1, anionIonId: "OH-", anionStoich: 3 },
+  ZnS:     { Ksp: 2.0e-25,  cationIonId: "Zn2+", cationStoich: 1, anionIonId: "S^2-",   anionStoich: 1 },
 };
 
 /** 配位化学规则库：中心离子 + 配体 -> 配离子，含稳定常数 Kf。
@@ -101,4 +108,13 @@ export const INDICATORS: IndicatorDef[] = [
     colorLow: { r: 220, g: 40, b: 60, a: 1 }, colorHigh: { r: 230, g: 190, b: 60, a: 1 } },
   { id: "alizarin_red_s", nameZh: "茜素红S", pHLow: 3.7, pHHigh: 5.2,
     colorLow: { r: 250, g: 220, b: 60, a: 1 }, colorHigh: { r: 180, g: 40, b: 120, a: 1 } },
+  // 天然/通用指示剂：酸红 — 中紫 — 碱蓝绿/黄（线性插值覆盖三态趋势）
+  { id: "anthocyanin", nameZh: "花青素(紫甘蓝)", pHLow: 4.0, pHHigh: 9.0,
+    colorLow: { r: 220, g: 40, b: 60, a: 1 }, colorHigh: { r: 40, g: 150, b: 160, a: 1 } },
+  { id: "curcumin", nameZh: "姜黄素", pHLow: 7.4, pHHigh: 9.0,
+    colorLow: { r: 250, g: 215, b: 40, a: 1 }, colorHigh: { r: 190, g: 70, b: 30, a: 1 } },
+  { id: "universal_indicator", nameZh: "广泛pH指示剂", pHLow: 1.0, pHHigh: 13.0,
+    colorLow: { r: 220, g: 30, b: 30, a: 1 }, colorHigh: { r: 120, g: 40, b: 170, a: 1 } },
+  { id: "thymol_blue", nameZh: "百里酚蓝", pHLow: 1.2, pHHigh: 9.6,
+    colorLow: { r: 220, g: 40, b: 40, a: 1 }, colorHigh: { r: 40, g: 80, b: 200, a: 1 } },
 ];

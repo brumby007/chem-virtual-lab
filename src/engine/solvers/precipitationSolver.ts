@@ -45,7 +45,8 @@ export function precipitationSolverTick(vessel: Vessel, ctx: PrecipitationContex
       };
       let x = bisectionSolve(residual, 0, maxX, 1e-15, 200);
       x = clamp(x, 0, maxX);
-      if (x > 1e-12) {
+      // 低于痕量阈值(1e-6 mol)的离子积波动不记为真实沉淀（如纯 CuSO4 水解出的 ~1e-9 mol Cu(OH)2）
+      if (x > 1e-6) {
         addMoles(vessel, entry.cationIonId, -entry.cationStoich * x);
         addMoles(vessel, entry.anionIonId, -entry.anionStoich * x);
         addMoles(vessel, solidKey(substanceId), x);

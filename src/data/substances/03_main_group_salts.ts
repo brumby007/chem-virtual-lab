@@ -466,8 +466,9 @@ export const MAIN_GROUP_SALTS: Record<string, Substance> = {
     cas: "7784-24-9",
     molarMass: 474.372, stateAtSTP: "solid", density: 1.725, meltingPoint: 92, boilingPoint: 200,
     specificHeat: 1.0, polarityLogP: -2.0, deltaHf: -6061.0, entropyS: 687.0,
+    solubilityCurve: [{ tempC: 0, gPer100gWater: 5.7 }, { tempC: 20, gPer100gWater: 11.4 }, { tempC: 40, gPer100gWater: 24.1 }, { tempC: 60, gPer100gWater: 54.5 }, { tempC: 80, gPer100gWater: 110.0 }, { tempC: 100, gPer100gWater: 154.0 }],
     safety: { health: 0, flammability: 0, instability: 0 },
-    dissociation: { isStrong: true, products: [{ ionId: "K+", stoichiometry: 1 }, { ionId: "Al3+", stoichiometry: 1 }, { ionId: "SO4^2-", stoichiometry: 2 }] },
+    dissociation: { isStrong: true, products: [{ ionId: "K+", stoichiometry: 1 }, { ionId: "Al3+", stoichiometry: 1 }, { ionId: "SO4^2-", stoichiometry: 2 }, { ionId: "H2O", stoichiometry: 12 }] },
     odorTag: "经典培育大单晶试剂，受热约92°C开始脱水",
   },
 };

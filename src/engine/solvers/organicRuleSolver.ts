@@ -126,6 +126,50 @@ export function organicRuleSolverTick(vessel: Vessel, ctx: OrganicContext): Solv
     }
   }
 
+  // ---- 维生素C还原碘伏/碘单质 → 褪色透明 ----
+  {
+    const vitCMol = getMoles(vessel, "VitaminC");
+    const iodineSpecies = ["PovidoneIodine", "I2", "I2(g)"];
+    if (vitCMol > 1e-9) {
+      let iodineMol = 0;
+      for (const k of iodineSpecies) iodineMol += getMoles(vessel, k);
+      if (iodineMol > 1e-9) {
+        const extent = Math.min(vitCMol, iodineMol);
+        if (extent > 1e-12) {
+          let toConsume = extent;
+          for (const k of iodineSpecies) {
+            const avail = getMoles(vessel, k);
+            if (avail <= 1e-12 || toConsume <= 1e-12) continue;
+            const take = Math.min(avail, toConsume);
+            addMoles(vessel, k, -take);
+            toConsume -= take;
+          }
+          addMoles(vessel, "VitaminC", -extent);
+          addMoles(vessel, "I-", 2 * extent);
+          events.push({
+            solver: "organicRuleSolver",
+            message: `维生素C将碘还原为无色碘离子，蓝黑色/碘伏颜色褪去 ${extent.toExponential(3)} mol`,
+            data: { reaction: "vitaminC_reduces_iodine", extent },
+          });
+        }
+      }
+    }
+  }
+
+  // ---- 鲁米诺在碱性条件下被 H2O2 氧化：化学发光 ----
+  {
+    const luminolMol = getMoles(vessel, "C8H7N3O2");
+    const h2o2Mol = getMoles(vessel, "H2O2");
+    const ohMol = getMoles(vessel, "OH-");
+    if (luminolMol > 1e-9 && h2o2Mol > 1e-9 && ohMol > 1e-7) {
+      events.push({
+        solver: "organicRuleSolver",
+        message: "鲁米诺在碱性条件下被 H2O2 氧化发出蓝光（化学发光反应）",
+        data: { reaction: "luminol_chemiluminescence", glowIntensity: 1 },
+      });
+    }
+  }
+
   // ---- 酚类遇三氯化铁显紫色（定性显色，不做定量消耗） ----
   const phenolPresent = Object.values(ctx.substances).some(
     (s) => hasGroup(s, "phenol") && getMoles(vessel, s.id) > 1e-9

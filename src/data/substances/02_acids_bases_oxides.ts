@@ -13,6 +13,8 @@ export const ACIDS_BASES_OXIDES: Record<string, Substance> = {
     dissociation: { isStrong: true, products: [{ ionId: "H+", stoichiometry: 1 }, { ionId: "Cl-", stoichiometry: 1 }] },
     pKa: [-7],
     odorTag: "刺激性气味",
+    redoxHalfReactions: [ { id: "H+/H2", description: "2H+ + 2e- -> H2", electrons: 2, E0: 0.0, medium: "acidic",
+      oxidizedSide: [{ ionId: "H+", stoichiometry: 2 }], reducedSide: [{ ionId: "H2", stoichiometry: 1 }] } ],
   },
   "H2SO4": {
     id: "H2SO4", nameZh: "硫酸", nameEn: "Sulfuric acid", formula: "H2SO4", category: "acid",
@@ -22,6 +24,8 @@ export const ACIDS_BASES_OXIDES: Record<string, Substance> = {
     cas: "7664-93-9",
     dissociation: { isStrong: true, products: [{ ionId: "H+", stoichiometry: 2 }, { ionId: "SO4^2-", stoichiometry: 1 }] },
     pKa: [-3, 1.99],
+    redoxHalfReactions: [ { id: "H+/H2", description: "2H+ + 2e- -> H2", electrons: 2, E0: 0.0, medium: "acidic",
+      oxidizedSide: [{ ionId: "H+", stoichiometry: 2 }], reducedSide: [{ ionId: "H2", stoichiometry: 1 }] } ],
   },
   "HNO3": {
     id: "HNO3", nameZh: "硝酸", nameEn: "Nitric acid", formula: "HNO3", category: "acid",
@@ -160,7 +164,6 @@ export const ACIDS_BASES_OXIDES: Record<string, Substance> = {
     safety: { health: 1, flammability: 0, instability: 0, special: ["COR"] },
     cas: "1305-62-0",
     dissociation: { isStrong: true, products: [{ ionId: "Ca2+", stoichiometry: 1 }, { ionId: "OH-", stoichiometry: 2 }] },
-    solubilityCurve: [ { tempC: 0, gPer100gWater: 0.189 }, { tempC: 20, gPer100gWater: 0.173 }, { tempC: 100, gPer100gWater: 0.077 } ],
   },
   "Ba(OH)2": {
     id: "Ba(OH)2", nameZh: "氢氧化钡", nameEn: "Barium hydroxide", formula: "Ba(OH)2", category: "base",
@@ -251,6 +254,8 @@ export const ACIDS_BASES_OXIDES: Record<string, Substance> = {
     cas: "7722-84-1",
     catalyzesReactionTags: [],
     odorTag: "微刺激气味",
+    redoxHalfReactions: [ { id: "H2O2/H2O", description: "H2O2 + 2H+ + 2e- -> 2H2O", electrons: 2, E0: 1.776, medium: "acidic", protonsConsumed: 2,
+      oxidizedSide: [{ ionId: "H2O2", stoichiometry: 1 }], reducedSide: [{ ionId: "H2O", stoichiometry: 2 }] } ],
   },
   "NH3_gas": {
     id: "NH3_gas", nameZh: "氨气", nameEn: "Ammonia (gas)", formula: "NH3", category: "gas",
@@ -355,7 +360,7 @@ export const ACIDS_BASES_OXIDES: Record<string, Substance> = {
     specificHeat: 0.844, polarityLogP: -0.4, deltaHf: -393.5, entropyS: 213.8,
     safety: { health: 0, flammability: 0, instability: 0 },
     cas: "124-38-9",
-    colorGas: { r: 220, g: 220, b: 220, a: 0.08 },
+    colorGas: { r: 170, g: 215, b: 245, a: 0.45 },
   },
   "CO": {
     id: "CO", nameZh: "一氧化碳", nameEn: "Carbon monoxide", formula: "CO", category: "gas",

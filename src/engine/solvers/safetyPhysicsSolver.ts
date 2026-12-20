@@ -66,7 +66,7 @@ export function safetyPhysicsSolverTick(
     const bareId = key.slice(0, -3);
     const substance = ctx.substances[bareId];
     if (!substance) continue;
-    const isHazardGas = substance.safety.special?.includes("TOX") || substance.flammability >= 3;
+    const isHazardGas = substance.safety?.special?.includes("TOX") || (substance.safety?.flammability ?? 0) >= 3;
     if (!isHazardGas) continue;
     const releaseRate = n / Math.max(dtSeconds, 1e-9);
     if (releaseRate > TOXIC_RELEASE_WARN_MOL_PER_S && !vessel.ventilationActive) {

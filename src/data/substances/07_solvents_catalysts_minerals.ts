@@ -32,7 +32,7 @@ export const SOLVENTS_CATALYSTS_MINERALS: Record<string, Substance> = {
   },
   "PetroleumEther": {
     id: "PetroleumEther", nameZh: "石油醚", nameEn: "Petroleum ether", formula: "HydrocarbonMixture", category: "other",
-    molarMass: 0.0, stateAtSTP: "liquid", density: 0.64, meltingPoint: -40, boilingPoint: 60,
+    molarMass: 82.0, stateAtSTP: "liquid", density: 0.64, meltingPoint: -40, boilingPoint: 60,
     specificHeat: 2.2, polarityLogP: 3.5, deltaHf: 0.0, entropyS: 0.0,
     safety: { health: 1, flammability: 3, instability: 0 },
     odorTag: "低沸点轻质烷烃混合物(常见沸程30-60°C或60-90°C)，无单一确定分子式，常用作萃取溶剂",
@@ -74,7 +74,7 @@ export const SOLVENTS_CATALYSTS_MINERALS: Record<string, Substance> = {
   },
   "LiquidParaffin": {
     id: "LiquidParaffin", nameZh: "液体石蜡", nameEn: "Liquid paraffin", formula: "AlkaneMixture", category: "other",
-    molarMass: 0.0, stateAtSTP: "liquid", density: 0.87, meltingPoint: -15, boilingPoint: 300,
+    molarMass: 394.0, stateAtSTP: "liquid", density: 0.87, meltingPoint: -15, boilingPoint: 300,
     specificHeat: 2.0, polarityLogP: 6.0, deltaHf: 0.0, entropyS: 0.0,
     safety: { health: 0, flammability: 1, instability: 0 },
     odorTag: "高级烷烃混合物，无单一确定分子式，常用于隔绝空气液封金属钠/钾",
@@ -91,7 +91,7 @@ export const SOLVENTS_CATALYSTS_MINERALS: Record<string, Substance> = {
   },
   "PdC": {
     id: "PdC", nameZh: "钯碳催化剂", nameEn: "Palladium on carbon", formula: "PdCarbonMixture", category: "other",
-    molarMass: 0.0, stateAtSTP: "solid", density: 0.5, meltingPoint: 1554, boilingPoint: 2963,
+    molarMass: 110.0, stateAtSTP: "solid", density: 0.5, meltingPoint: 1554, boilingPoint: 2963,
     specificHeat: 0.5, polarityLogP: -3.0, deltaHf: 0.0, entropyS: 0.0,
     safety: { health: 1, flammability: 1, instability: 0 },
     catalyzesReactionTags: ["hydrogenation"],
@@ -110,7 +110,7 @@ export const SOLVENTS_CATALYSTS_MINERALS: Record<string, Substance> = {
   "Zeolite": {
     id: "Zeolite", nameZh: "沸石", nameEn: "Zeolite", formula: "ZeoliteMixture", category: "other",
     cas: "1318-02-1",
-    molarMass: 0.0, stateAtSTP: "solid", density: 2.2, meltingPoint: 1200, boilingPoint: 1400,
+    molarMass: 360.0, stateAtSTP: "solid", density: 2.2, meltingPoint: 1200, boilingPoint: 1400,
     specificHeat: 0.9, polarityLogP: -2.5, deltaHf: 0.0, entropyS: 0.0,
     safety: { health: 0, flammability: 0, instability: 0 },
     odorTag: "多孔铝硅酸盐矿物(组成因种类而异，无单一确定分子式)，实验室常用作防暴沸助沸剂",
@@ -126,7 +126,7 @@ export const SOLVENTS_CATALYSTS_MINERALS: Record<string, Substance> = {
   },
   "MolecularSieve4A": {
     id: "MolecularSieve4A", nameZh: "4A分子筛", nameEn: "Molecular sieve 4A", formula: "MolecularSieveMixture", category: "other",
-    molarMass: 0.0, stateAtSTP: "solid", density: 2.0, meltingPoint: 1400, boilingPoint: 1600,
+    molarMass: 360.0, stateAtSTP: "solid", density: 2.0, meltingPoint: 1400, boilingPoint: 1600,
     specificHeat: 0.9, polarityLogP: -2.5, deltaHf: 0.0, entropyS: 0.0,
     safety: { health: 0, flammability: 0, instability: 0 },
     odorTag: "钠型铝硅酸盐多孔晶体(典型孔径4埃)，无单一确定分子式，常用作气体/溶剂深度干燥剂",

@@ -6,6 +6,7 @@ import { searchReagents, CATEGORY_LABELS, rgba } from "../../data/reagentIndex";
 import NfpaDiamond from "../common/NfpaDiamond";
 import SolubilitySparkline from "../common/SolubilitySparkline";
 import DosingModal from "./DosingModal";
+import { SUBSTANCES_V2 } from "../../data/substances/merged";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS);
 
@@ -20,7 +21,7 @@ export default function ReagentLibraryPanel() {
   return (
     <div>
       <div className="panel-section">
-        <h3>智能试剂库 · {results.length}/322</h3>
+        <h3>智能试剂库 · {results.length}/{Object.keys(SUBSTANCES_V2).length}</h3>
         <input
           className="search-box"
           placeholder="搜索中文名 / 英文名 / 化学式 / CAS / 官能团..."

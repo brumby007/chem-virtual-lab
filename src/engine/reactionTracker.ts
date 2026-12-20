@@ -7,22 +7,9 @@ import { SUBSTANCES_V2 } from "../data/substances/merged";
 import { IONS } from "../data/ions";
 import { kelvinToCelsius } from "./utils/math";
 
-// 液体混色（与 src/render/visualStateAdapter.ts 中的实现保持一致，这里独立复制一份
-// 小函数，避免"引擎层"反向依赖"渲染层"造成架构倒挂）。
-function mixLiquidColor(vessel: Vessel): string {
-  let rSum = 0, gSum = 0, bSum = 0, aSum = 0, wSum = 0;
-  for (const [key, n] of vessel.moles.entries()) {
-    if (key.endsWith("(s)") || key.endsWith("(g)")) continue;
-    const substance = SUBSTANCES_V2[key];
-    const color = substance?.colorAq;
-    if (!color || n <= 0) continue;
-    const w = Math.min(n, 5);
-    rSum += color.r * w; gSum += color.g * w; bSum += color.b * w; aSum += color.a * w; wSum += w;
-  }
-  if (wSum === 0) return "rgba(190, 225, 245, 0.35)";
-  const a = Math.max(0.25, Math.min(0.9, aSum / wSum));
-  return `rgba(${Math.round(rSum / wSum)}, ${Math.round(gSum / wSum)}, ${Math.round(bSum / wSum)}, ${a})`;
-}
+// 液体混色统一复用引擎层共享工具（同时考虑中性分子与离子 colorAq、指示剂 pH 显色、
+// 淀粉+碘蓝黑、酚+Fe3+ 紫色等特征显色），避免与渲染层重复实现漂移。
+import { mixLiquidColor } from "./utils/colorMix";
 
 export type PhaseTag = "gas" | "solid" | "aqueous" | "liquid";
 
@@ -129,20 +116,21 @@ function textureWord(id: string): string {
   return "晶状";
 }
 
-/** 把一组摩尔数变化量归一化成较简单的整数/半整数比例系数，用于拼配平方程式 */
+function gcdNum(a: number, b: number): number {
+  return b === 0 ? Math.abs(a) : gcdNum(b, a % b);
+}
+
+/** 把一组摩尔数变化量归一化成最简整数比例系数，用于拼配平方程式 */
 function normalizeCoeffs(values: number[]): number[] {
   const nonZero = values.filter((v) => v > 1e-12);
   if (nonZero.length === 0) return values.map(() => 1);
   const minV = Math.min(...nonZero);
   const ratios = values.map((v) => (v > 1e-12 ? v / minV : 0));
-  // 尝试把比例四舍五入到最接近的 0.5 的倍数，再乘2取整，兼容"2:3"这类系数
-  const rounded = ratios.map((r) => Math.round(r * 2) / 2);
-  const allHalfInteger = rounded.every((r) => Math.abs(r * 2 - Math.round(r * 2)) < 1e-6);
-  if (allHalfInteger) {
-    const scaled = rounded.map((r) => r * 2);
-    return scaled;
-  }
-  return ratios.map((r) => Math.round(r * 10) / 10);
+  // 先把比例近似到 0.5 的倍数并乘2变整数，再除以最大公约数化为最简整数比
+  const doubled = ratios.map((r) => Math.round(Math.round(r * 2) / 2 * 2));
+  const g = doubled.filter((v) => v > 0).reduce((a, b) => gcdNum(a, b), doubled.find((v) => v > 0) ?? 1);
+  if (!Number.isFinite(g) || g <= 0) return ratios.map((r) => Math.round(r * 10) / 10);
+  return doubled.map((v) => v / g);
 }
 
 function formatCoeff(n: number): string {
@@ -151,26 +139,47 @@ function formatCoeff(n: number): string {
   return n.toFixed(1);
 }
 
-function buildEquationSide(items: ChangeItem[], coeffs: number[]): string {
+function buildEquationSide(items: ChangeItem[], coeffs: number[], isReactant: boolean): string {
   return items
     .map((it, i) => {
       const coeff = formatCoeff(coeffs[i]);
-      const suffix = it.phase === "gas" ? "↑" : it.phase === "solid" ? "↓" : "";
+      // 沉淀↓只标注在产物侧；反应物中的固体（如投入的金属钠）不加↓
+      const suffix = it.phase === "gas" ? "↑" : it.phase === "solid" && !isReactant ? "↓" : "";
       return `${coeff}${it.formula}${suffix}`;
     })
     .join(" + ");
 }
 
-function buildEquations(consumed: ChangeItem[], produced: ChangeItem[]): EquationPair {
-  if (consumed.length === 0 || produced.length === 0) {
+/** 教学方程式书写顺序：反应物单质(金属等)在前、水在后；产物非气体在前、气体在最后 */
+function sortEquationItems(items: ChangeItem[], isReactant: boolean): ChangeItem[] {
+  const priority = (it: ChangeItem): number => {
+    if (isReactant) {
+      if (it.id === "H2O") return 3;
+      if (it.phase === "solid" || SUBSTANCES_V2[it.id]?.category === "metal" || SUBSTANCES_V2[it.id]?.category === "gas") return 0;
+      return 1;
+    }
+    if (it.phase === "gas") return 3;
+    if (it.phase === "solid") return 2;
+    return 1;
+  };
+  return items
+    .map((it, i) => ({ it, i, p: priority(it) }))
+    .sort((a, b) => a.p - b.p || a.i - b.i)
+    .map((x) => x.it);
+}
+
+function buildEquations(consumedIn: ChangeItem[], producedIn: ChangeItem[]): EquationPair {
+  if (consumedIn.length === 0 || producedIn.length === 0) {
     return { full: "（无净化学变化，可能只是物理过程如加热/稀释）", netIonic: "" };
   }
+  const consumed = sortEquationItems(consumedIn, true);
+  const produced = sortEquationItems(producedIn, false);
   const allDeltas = [...consumed.map((c) => c.deltaMol), ...produced.map((p) => p.deltaMol)];
   const coeffs = normalizeCoeffs(allDeltas);
   const consumedCoeffs = coeffs.slice(0, consumed.length);
   const producedCoeffs = coeffs.slice(consumed.length);
-  const left = buildEquationSide(consumed, consumedCoeffs);
-  const right = buildEquationSide(produced, producedCoeffs);
+  const left = buildEquationSide(consumed, consumedCoeffs, true);
+  const right = buildEquationSide(produced, producedCoeffs, false);
   const eq = `${left} = ${right}`;
   // 净离子方程式：差分天然已经排除了摩尔数不变的旁观离子，
   // 这里只是额外过滤掉未解离的中性物质，只保留离子参与者作为"净离子"近似表达
@@ -180,7 +189,7 @@ function buildEquations(consumed: ChangeItem[], produced: ChangeItem[]): Equatio
   if (ionicConsumed.length > 0 && ionicProduced.length > 0) {
     const ionDeltas = [...ionicConsumed.map((c) => c.deltaMol), ...ionicProduced.map((p) => p.deltaMol)];
     const ionCoeffs = normalizeCoeffs(ionDeltas);
-    netIonic = `${buildEquationSide(ionicConsumed, ionCoeffs.slice(0, ionicConsumed.length))} = ${buildEquationSide(ionicProduced, ionCoeffs.slice(ionicConsumed.length))}`;
+    netIonic = `${buildEquationSide(ionicConsumed, ionCoeffs.slice(0, ionicConsumed.length), true)} = ${buildEquationSide(ionicProduced, ionCoeffs.slice(ionicConsumed.length), false)}`;
   }
   return { full: eq, netIonic };
 }
@@ -200,6 +209,10 @@ export function diffSnapshots(
   const keys = new Set<string>([...before.moles.keys(), ...after.moles.keys()]);
 
   for (const key of keys) {
+    // H+/OH- 是 acidBaseSolver 每个 Tick 按电荷守恒写回的分析缓存，不是可持续累积的
+    // 反应物池：把它们排除在成分差分之外，避免"投钠空烧杯/石蜡"等零反应场景被误报，
+    // 同时强碱的 OH- 会在下方与金属阳离子合并为对应氢氧化物（如 NaOH）。
+    if (key === "H+" || key === "OH-") continue;
     const beforeN = before.moles.get(key) ?? 0;
     const afterN = after.moles.get(key) ?? 0;
     const delta = afterN - beforeN;
@@ -222,6 +235,41 @@ export function diffSnapshots(
     } else {
       produced.push(item);
     }
+  }
+
+  // 把"生成的活泼金属阳离子 + 同 Tick 碱液 OH- 缓存"合并为氢氧化物（如 Na+ → NaOH），
+  // 这样 Na/K/Ca 与水/酸的反应能给出 2Na+2H2O=2NaOH+H2↑ 这类教学上正确的完整方程式。
+  const ohAvail = after.moles.get("OH-") ?? 0;
+  if (ohAvail > 1e-9) {
+    const hydroxides = Object.values(SUBSTANCES_V2);
+    for (let i = produced.length - 1; i >= 0; i--) {
+      const it = produced[i];
+      if (it.phase !== "aqueous") continue;
+      const ion = IONS[it.id];
+      if (!ion || ion.charge <= 0) continue;
+      const sym = (it.id.match(/^[A-Z][a-z]?/) ?? [])[0];
+      if (!sym) continue;
+      const formula = ion.charge === 1 ? `${sym}OH` : ion.charge === 2 ? `${sym}(OH)2` : `${sym}(OH)3`;
+      const hydrox = hydroxides.find((s) => s.formula === formula);
+      if (!hydrox) continue;
+      if (ohAvail < it.deltaMol * Math.min(ion.charge, 2) * 0.5) continue;
+      produced[i] = {
+        id: hydrox.id,
+        nameZh: hydrox.nameZh,
+        formula: hydrox.formula,
+        deltaMol: it.deltaMol,
+        massG: it.deltaMol * hydrox.molarMass,
+        phase: "aqueous",
+        colorHint: rgba(hydrox.colorAq ?? hydrox.colorSolid),
+      };
+    }
+  }
+
+  // 只有"投入新试剂但没有任何旧物种被消耗"这类物理加入过程：差分里只出现新增项，
+  // 并不代表发生了化学反应。清空单侧记录，避免把单纯投料误报成生成产物/发生反应。
+  if (consumed.length === 0 || produced.length === 0) {
+    consumed.length = 0;
+    produced.length = 0;
   }
 
   const phenomenaTags: string[] = [];
@@ -263,7 +311,7 @@ export interface SystemClassification {
   explanation: string;
 }
 
-const EMULSIFIER_IDS = ["SDS", "SodiumStearate", "C12H25SO4Na", "C17H35COONa"];
+const EMULSIFIER_IDS = ["SDS", "SodiumStearate", "C12H25SO4Na", "C17H35COONa", "C12H25SO4-", "C17H35COO-"];
 
 function estimateBoilingPointC(vessel: Vessel): number {
   const waterMol = vessel.moles.get("H2O") ?? 0;

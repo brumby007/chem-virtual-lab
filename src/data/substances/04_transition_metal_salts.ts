@@ -111,13 +111,13 @@ export const TRANSITION_METAL_SALTS: Record<string, Substance> = {
     odorTag: "不溶性深蓝色配位聚合物颜料，不作为强电解质处理(此处不列解离，供显色/沉淀场景直接使用)",
   },
   "CuSO4": {
-    id: "CuSO4", nameZh: "无水硫酸铜", nameEn: "Copper(II) sulfate (anhydrous)", formula: "CuSO4", category: "salt",
+    id: "CuSO4", nameZh: "硫酸铜", nameEn: "Copper(II) sulfate (anhydrous)", formula: "CuSO4", category: "salt",
     cas: "7758-98-7",
     molarMass: 159.602, stateAtSTP: "solid", density: 3.6, meltingPoint: 560, boilingPoint: 650,
     specificHeat: 0.84, polarityLogP: -2.0, deltaHf: -771.4, entropyS: 109.0,
     safety: { health: 2, flammability: 0, instability: 0 },
     dissociation: { isStrong: true, products: [{ ionId: "Cu2+", stoichiometry: 1 }, { ionId: "SO4^2-", stoichiometry: 1 }] },
-    colorSolid: { r: 245, g: 245, b: 245, a: 1 },
+    colorSolid: { r: 245, g: 245, b: 185, a: 1 },
     odorTag: "无水时为白色粉末，吸水后变蓝，常用于检验物质中是否含有水分",
   },
   "CuSO4_5H2O": {

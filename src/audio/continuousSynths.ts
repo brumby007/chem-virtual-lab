@@ -7,6 +7,11 @@ import type { NoiseBuffers } from "./noiseBuffers";
 const SMOOTH_FAST = 0.05;
 const SMOOTH_SLOW = 0.15;
 
+/** 兜底：任何 NaN/Infinity 写入 AudioParam 都会抛未捕获异常，统一钳制为有限值 */
+function finiteOrZero(x: number): number {
+  return Number.isFinite(x) ? x : 0;
+}
+
 function loopingNoise(ctx: AudioContext, buffer: AudioBuffer): AudioBufferSourceNode {
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -63,7 +68,9 @@ export function createBoilingVoice(ctx: AudioContext, buffers: NoiseBuffers, des
 
   let lastBoilingIntensity = 0;
 
-  const update = (heatIntensity: number, boilingIntensity: number) => {
+  const update = (heatIntensityIn: number, boilingIntensityIn: number) => {
+    const heatIntensity = finiteOrZero(heatIntensityIn);
+    const boilingIntensity = Math.max(0, finiteOrZero(boilingIntensityIn));
     lastBoilingIntensity = boilingIntensity;
     const t = ctx.currentTime;
     // 预沸阶段 0.05~0.35：轻柔底噪
@@ -142,7 +149,8 @@ export function createGasHissVoice(ctx: AudioContext, buffers: NoiseBuffers, des
 
   src.connect(bandpass).connect(gain).connect(dest);
 
-  const update = (rate: number) => {
+  const update = (rateIn: number) => {
+    const rate = Math.max(0, finiteOrZero(rateIn));
     const t = ctx.currentTime;
     gain.gain.setTargetAtTime(rate * 0.22, t, SMOOTH_FAST);
     lfoGain.gain.setTargetAtTime(rate * 0.06, t, SMOOTH_FAST);
@@ -183,7 +191,8 @@ export function createFrostVoice(ctx: AudioContext, buffers: NoiseBuffers, dest:
 
   let lastIntensity = 0;
 
-  const update = (endothermicIntensity: number) => {
+  const update = (endothermicIntensityIn: number) => {
+    const endothermicIntensity = Math.max(0, finiteOrZero(endothermicIntensityIn));
     lastIntensity = endothermicIntensity;
     flowGain.gain.setTargetAtTime(endothermicIntensity * 0.1, ctx.currentTime, SMOOTH_SLOW);
   };
@@ -260,7 +269,7 @@ export function createInstrumentVoice(ctx: AudioContext, buffers: NoiseBuffers, 
   ventSrc.connect(ventFilter).connect(ventGain).connect(dest);
 
   const updateHeater = (active: boolean, intensity: number) => {
-    heaterGain.gain.setTargetAtTime(active ? 0.05 + intensity * 0.1 : 0, ctx.currentTime, SMOOTH_SLOW);
+    heaterGain.gain.setTargetAtTime(active ? 0.05 + Math.max(0, finiteOrZero(intensity)) * 0.1 : 0, ctx.currentTime, SMOOTH_SLOW);
   };
   const updateStirrer = (active: boolean) => {
     stirGain.gain.setTargetAtTime(active ? 0.035 : 0, ctx.currentTime, SMOOTH_SLOW);

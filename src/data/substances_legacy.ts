@@ -289,7 +289,6 @@ export const SUBSTANCES: Record<string, Substance> = {
     safety: { health: 3, flammability: 2, instability: 0, special: ["COR"] },
     functionalGroups: ["phenol", "aromatic_ring"],
     pKa: [9.95],
-    dissociation: { isStrong: false, products: [{ ionId: "H+", stoichiometry: 1 }] },
   },
   "Al(OH)3": {
     id: "Al(OH)3", nameZh: "氢氧化铝", nameEn: "Aluminum hydroxide", formula: "Al(OH)3", category: "base",

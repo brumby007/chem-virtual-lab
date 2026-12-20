@@ -8,6 +8,7 @@
 //   3) 所有电解质的 dissociation 阴阳离子必须满足电荷守恒（中性物质解离后净电荷为0）
 //   4) 熔点必须严格小于沸点；热力学数据(deltaHf/entropyS)与 NFPA 704 字段(safety)齐全无 undefined
 import { ALL_SUBSTANCES, SUBSTANCE_BATCHES } from "../src/data/substances/index";
+import { SUBSTANCES_V2 } from "../src/data/substances/merged";
 import { IONS } from "../src/data/ions";
 import type { Substance } from "../src/types/chemistry";
 
@@ -138,6 +139,11 @@ function validateSubstance(s: Substance, seenIds: Set<string>) {
     }
   }
 
+  // 1c) 摩尔质量必须为正数
+  if (!(typeof s.molarMass === "number") || !Number.isFinite(s.molarMass) || s.molarMass <= 0) {
+    err(s.id, `molarMass 必须为有限正数，当前为 ${s.molarMass}`);
+  }
+
   // 2) formula 反算摩尔质量 vs molarMass，误差不得超过 0.5%
   const theoretical = theoreticalMolarMass(s.formula);
   if (theoretical !== null) {
@@ -157,6 +163,9 @@ function validateSubstance(s: Substance, seenIds: Set<string>) {
     let netCharge = 0;
     let allIonsKnown = true;
     for (const p of s.dissociation.products) {
+      // H2O 是结晶水（如明矾 KAl(SO4)2·12H2O 解离时释放的 12 个结晶水），
+      // 以中性溶剂分子形式参与相态/体积更新，不属于离子库条目，电荷按 0 计。
+      if (p.ionId === "H2O") continue;
       const ion = IONS[p.ionId];
       if (!ion) {
         err(s.id, `dissociation 引用了未知离子 "${p.ionId}"`);
@@ -210,7 +219,10 @@ function main() {
   }
   console.log(`\n物质总数（全部批次汇总）：${totalCount} 种\n`);
 
-  for (const substance of Object.values(ALL_SUBSTANCES)) {
+  // 以合并后的最终数据库（SUBSTANCES_V2，含覆盖与旧版补充）为唯一验收对象
+  const finalCount = Object.keys(SUBSTANCES_V2).length;
+  console.log(`合并后最终数据库 SUBSTANCES_V2：${finalCount} 种物质\n`);
+  for (const substance of Object.values(SUBSTANCES_V2)) {
     validateSubstance(substance, seenIds);
   }
 
@@ -229,7 +241,7 @@ function main() {
     console.log(`\n❌ 校验未通过：发现 ${errors.length} 个错误，${warnings.length} 个警告。\n`);
     process.exit(1);
   } else {
-    console.log(`✅ 校验通过：共检查 ${totalCount} 种物质，0 个错误，${warnings.length} 个警告。\n`);
+    console.log(`✅ 校验通过：共检查 ${finalCount} 种物质，0 个错误，${warnings.length} 个警告。\n`);
     process.exit(0);
   }
 }
