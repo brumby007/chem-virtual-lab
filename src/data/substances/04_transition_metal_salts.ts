@@ -103,7 +103,7 @@ export const TRANSITION_METAL_SALTS: Record<string, Substance> = {
   "Fe4[Fe(CN)6]3": {
     id: "Fe4[Fe(CN)6]3", nameZh: "普鲁士蓝", nameEn: "Prussian blue", formula: "Fe4[Fe(CN)6]3", category: "salt",
     cas: "14038-43-8",
-    molarMass: 1918.359, stateAtSTP: "solid", density: 1.83, meltingPoint: 200, boilingPoint: 250,
+    molarMass: 859.239, stateAtSTP: "solid", density: 1.83, meltingPoint: 200, boilingPoint: 250,
     specificHeat: 1.0, polarityLogP: -2.0, deltaHf: -3000.0, entropyS: 650.0,
     safety: { health: 1, flammability: 0, instability: 0 },
     dissociation: { isStrong: true, products: [] },
@@ -349,6 +349,9 @@ export const TRANSITION_METAL_SALTS: Record<string, Substance> = {
     dissociation: { isStrong: true, products: [{ ionId: "K+", stoichiometry: 2 }, { ionId: "Cr2O7^2-", stoichiometry: 1 }] },
     colorSolid: { r: 230, g: 100, b: 20, a: 1 }, colorAq: { r: 230, g: 100, b: 20, a: 1 },
     odorTag: "橙红色，加碱转黄色铬酸根，加酸又转回橙红色重铬酸根，pH联动转化经典实验",
+    redoxHalfReactions: [ { id: "Cr2O7^2-/Cr3+", description: "Cr2O7^2- + 14H+ + 6e- -> 2Cr3+ + 7H2O", electrons: 6, E0: 1.33,
+      medium: "acidic", protonsConsumed: 14,
+      oxidizedSide: [{ ionId: "Cr2O7^2-", stoichiometry: 1 }], reducedSide: [{ ionId: "Cr3+", stoichiometry: 2 }] } ],
   },
   "CoCl2": {
     id: "CoCl2", nameZh: "无水氯化钴", nameEn: "Cobalt(II) chloride (anhydrous)", formula: "CoCl2", category: "salt",
@@ -459,6 +462,8 @@ export const TRANSITION_METAL_SALTS: Record<string, Substance> = {
     safety: { health: 1, flammability: 0, instability: 0, special: ["COR"] },
     dissociation: { isStrong: true, products: [{ ionId: "Sn2+", stoichiometry: 1 }, { ionId: "Cl-", stoichiometry: 2 }] },
     odorTag: "常用还原剂，易被空气中氧气氧化为四价锡",
+    redoxHalfReactions: [ { id: "Sn4+/Sn2+", description: "Sn4+ + 2e- -> Sn2+", electrons: 2, E0: 0.15, medium: "any",
+      oxidizedSide: [{ ionId: "Sn4+", stoichiometry: 1 }], reducedSide: [{ ionId: "Sn2+", stoichiometry: 1 }] } ],
   },
   "SnCl4": {
     id: "SnCl4", nameZh: "四氯化锡", nameEn: "Tin(IV) chloride", formula: "SnCl4", category: "salt",
@@ -505,6 +510,8 @@ export const TRANSITION_METAL_SALTS: Record<string, Substance> = {
     safety: { health: 1, flammability: 0, instability: 2, special: ["OX"] },
     dissociation: { isStrong: true, products: [{ ionId: "K+", stoichiometry: 2 }, { ionId: "S2O8^2-", stoichiometry: 1 }] },
     odorTag: "强氧化剂，受热分解放出SO3/O2，常用于清洗玻璃仪器及聚合反应引发剂",
+    redoxHalfReactions: [ { id: "S2O8^2-/SO4^2-", description: "S2O8^2- + 2e- -> 2SO4^2-", electrons: 2, E0: 2.01, medium: "any",
+      oxidizedSide: [{ ionId: "S2O8^2-", stoichiometry: 1 }], reducedSide: [{ ionId: "SO4^2-", stoichiometry: 2 }] } ],
   },
   "(NH4)6Mo7O24": {
     id: "(NH4)6Mo7O24", nameZh: "钼酸铵", nameEn: "Ammonium heptamolybdate", formula: "(NH4)6Mo7O24", category: "salt",

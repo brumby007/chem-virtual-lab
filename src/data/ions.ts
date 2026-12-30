@@ -301,4 +301,52 @@ export const IONS: Record<string, Ion> = {
     id: "C3H7COO-", nameZh: "丁酸根离子", nameEn: "Butyrate ion", formula: "C3H7COO-", charge: -1,
     molarMass: 87.098,
   },
+  "Zn(OH)4^2-": {
+    id: "Zn(OH)4^2-", nameZh: "四羟基合锌酸根离子", nameEn: "Tetrahydroxozincate(II) ion", formula: "[Zn(OH)4]2-", charge: -2,
+    molarMass: 133.408, deltaHfAq: -1063.0,
+  },
+  "[Zn(NH3)4]2+": {
+    id: "[Zn(NH3)4]2+", nameZh: "四氨合锌离子", nameEn: "Tetraamminezinc(II) ion", formula: "[Zn(NH3)4]2+", charge: 2,
+    molarMass: 133.504,
+  },
+  "[Ni(NH3)6]2+": {
+    id: "[Ni(NH3)6]2+", nameZh: "六氨合镍离子", nameEn: "Hexaamminenickel(II) ion", formula: "[Ni(NH3)6]2+", charge: 2,
+    molarMass: 160.879, colorAq: { r: 70, g: 95, b: 220, a: 1 },
+  },
+  "[Co(NH3)6]2+": {
+    id: "[Co(NH3)6]2+", nameZh: "六氨合钴(II)离子", nameEn: "Hexaamminecobalt(II) ion", formula: "[Co(NH3)6]2+", charge: 2,
+    molarMass: 161.119, colorAq: { r: 215, g: 165, b: 90, a: 1 },
+  },
+  "[Ag(S2O3)2]3-": {
+    id: "[Ag(S2O3)2]3-", nameZh: "二(硫代硫酸)合银酸根离子", nameEn: "Bis(thiosulfato)argentate(I) ion", formula: "[Ag(S2O3)2]3-", charge: -3,
+    molarMass: 332.128,
+  },
+  "I3-": {
+    id: "I3-", nameZh: "三碘阴离子", nameEn: "Triiodide ion", formula: "I3-", charge: -1,
+    molarMass: 380.712, deltaHfAq: -51.5, colorAq: { r: 175, g: 95, b: 20, a: 1 },
+  },
+  "S4O6^2-": {
+    id: "S4O6^2-", nameZh: "连四硫酸根离子", nameEn: "Tetrathionate ion", formula: "S4O6^2-", charge: -2,
+    molarMass: 224.234, deltaHfAq: -1224.0,
+  },
+  "HCOO-": {
+    id: "HCOO-", nameZh: "甲酸根离子", nameEn: "Formate ion", formula: "HCOO-", charge: -1,
+    molarMass: 45.018, deltaHfAq: -425.6,
+  },
+  "C2O4^2-": {
+    id: "C2O4^2-", nameZh: "草酸根离子", nameEn: "Oxalate ion", formula: "C2O4^2-", charge: -2,
+    molarMass: 88.018, deltaHfAq: -825.1,
+  },
+  "HC2O4-": {
+    id: "HC2O4-", nameZh: "草酸氢根离子", nameEn: "Hydrogen oxalate ion", formula: "HC2O4-", charge: -1,
+    molarMass: 89.026, deltaHfAq: -818.4,
+  },
+  "Cr(OH)4-": {
+    id: "Cr(OH)4-", nameZh: "四羟基合铬(III)酸根离子", nameEn: "Tetrahydroxochromate(III) ion", formula: "[Cr(OH)4]-", charge: -1,
+    molarMass: 120.024, colorAq: { r: 60, g: 175, b: 95, a: 1 },
+  },
+  "Pb(OH)4^2-": {
+    id: "Pb(OH)4^2-", nameZh: "四羟基合铅(II)酸根离子", nameEn: "Tetrahydroxoplumbate(II) ion", formula: "[Pb(OH)4]2-", charge: -2,
+    molarMass: 275.228,
+  },
 };

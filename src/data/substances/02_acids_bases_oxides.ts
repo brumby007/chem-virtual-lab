@@ -35,6 +35,12 @@ export const ACIDS_BASES_OXIDES: Record<string, Substance> = {
     cas: "7697-37-2",
     dissociation: { isStrong: true, products: [{ ionId: "H+", stoichiometry: 1 }, { ionId: "NO3-", stoichiometry: 1 }] },
     pKa: [-1.4],
+    redoxHalfReactions: [
+      { id: "NO3-/NO2", description: "NO3- + 2H+ + e- -> NO2 + H2O", electrons: 1, E0: 0.80, medium: "acidic", protonsConsumed: 2,
+        oxidizedSide: [{ ionId: "NO3-", stoichiometry: 1 }], reducedSide: [{ ionId: "NO2", stoichiometry: 1 }] },
+      { id: "NO3-/NO", description: "NO3- + 4H+ + 3e- -> NO + 2H2O", electrons: 3, E0: 0.96, medium: "acidic", protonsConsumed: 4,
+        oxidizedSide: [{ ionId: "NO3-", stoichiometry: 1 }], reducedSide: [{ ionId: "NO", stoichiometry: 1 }] },
+    ],
   },
   "H3PO4": {
     id: "H3PO4", nameZh: "磷酸", nameEn: "Phosphoric acid", formula: "H3PO4", category: "acid",

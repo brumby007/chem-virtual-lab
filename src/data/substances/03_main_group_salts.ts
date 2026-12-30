@@ -78,6 +78,9 @@ export const MAIN_GROUP_SALTS: Record<string, Substance> = {
     specificHeat: 1.0, polarityLogP: -2.0, deltaHf: -1100.8, entropyS: 146.0,
     safety: { health: 1, flammability: 0, instability: 0 },
     dissociation: { isStrong: true, products: [{ ionId: "Na+", stoichiometry: 2 }, { ionId: "SO3^2-", stoichiometry: 1 }] },
+    redoxHalfReactions: [ { id: "SO4^2-/SO3^2-", description: "SO4^2- + 2H+ + 2e- -> SO3^2- + H2O", electrons: 2, E0: 0.17,
+      medium: "acidic", protonsConsumed: 2,
+      oxidizedSide: [{ ionId: "SO4^2-", stoichiometry: 1 }], reducedSide: [{ ionId: "SO3^2-", stoichiometry: 1 }] } ],
   },
   "Na2S2O3": {
     id: "Na2S2O3", nameZh: "硫代硫酸钠(大苏打)", nameEn: "Sodium thiosulfate", formula: "Na2S2O3", category: "salt",
@@ -87,6 +90,8 @@ export const MAIN_GROUP_SALTS: Record<string, Substance> = {
     safety: { health: 0, flammability: 0, instability: 0 },
     dissociation: { isStrong: true, products: [{ ionId: "Na+", stoichiometry: 2 }, { ionId: "S2O3^2-", stoichiometry: 1 }] },
     odorTag: "常用于“硫时钟”振荡反应与照相定影（除碘）",
+    redoxHalfReactions: [ { id: "S4O6^2-/S2O3^2-", description: "S4O6^2- + 2e- -> 2S2O3^2-", electrons: 2, E0: 0.08, medium: "any",
+      oxidizedSide: [{ ionId: "S4O6^2-", stoichiometry: 1 }], reducedSide: [{ ionId: "S2O3^2-", stoichiometry: 2 }] } ],
   },
   "NaNO3": {
     id: "NaNO3", nameZh: "硝酸钠(智利硝石)", nameEn: "Sodium nitrate", formula: "NaNO3", category: "salt",

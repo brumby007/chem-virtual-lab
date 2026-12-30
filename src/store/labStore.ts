@@ -74,7 +74,7 @@ interface LabState {
   setValveOpenPercent: (connId: string, percent: number) => void;
   setDripMode: (connId: string, mode: "drop" | "stream") => void;
 
-  addReagentDissolved: (vesselId: string, substanceId: string, moles: number) => void;
+  addReagentDissolved: (vesselId: string, substanceId: string, moles: number, solutionVolumeMl?: number) => void;
   addReagentSolid: (vesselId: string, substanceId: string, moles: number) => void;
   addDistilledWater: (vesselId: string, mL: number) => void;
   clearVessel: (vesselId: string) => void;
@@ -222,17 +222,38 @@ export const useLabStore = create<LabState>((set, get) => ({
     set((s) => ({ connections: s.connections.map((c) => (c.id === connId ? { ...c, dripMode: mode } : c)) }));
   },
 
-  addReagentDissolved: (vesselId, substanceId, moles) => {
+  addReagentDissolved: (vesselId, substanceId, moles, solutionVolumeMl) => {
     const { engine, vessels } = get();
     const vessel = vessels[vesselId];
     if (!vessel || moles <= 0) return;
     const substance = SUBSTANCES_V2[substanceId];
-    // 容器仍接近全空(没有任何液体介质)时，往里倒入的纯液体(乙醇/四氯化碳/液体石蜡/
-    // 浓酸等)本身就是起始介质——必须按它自己的密度把体积加进 volumeL，否则后面任何
-    // "摩尔数/体积=浓度"的计算都会除以0或除以一个凭空存在的满容量体积。
-    // 已有液体介质时(volumeL已经不小)则维持原有近似：溶质体积忽略不计，不再膨胀体积。
-    if (vessel.volumeL < 1e-4 && substance && substance.density > 0) {
-      vessel.volumeL += (moles * substance.molarMass) / (substance.density * 1000);
+    const isPureNonAqueousLiquid =
+      !!substance &&
+      substance.stateAtSTP === "liquid" &&
+      substance.id !== "H2O" &&
+      substance.id !== "DistilledWater" &&
+      !substance.dissociation &&
+      (substance.polarityLogP >= 1.5 || substance.category === "organic" || ["LiquidParaffin", "VegetableOil", "PetroleumEther"].includes(substance.id));
+
+    if (solutionVolumeMl !== undefined && solutionVolumeMl > 0) {
+      if (isPureNonAqueousLiquid) {
+        vessel.volumeL += solutionVolumeMl / 1000;
+      } else {
+        // 移取指定体积的水溶液（如 100 mL 0.1 M 溶液 / 滴定剂）：同步加入对应溶剂水
+        vessel.moles.set("H2O", (vessel.moles.get("H2O") ?? 0) + solutionVolumeMl / 18.015);
+        vessel.volumeL += solutionVolumeMl / 1000;
+      }
+    } else if (vessel.volumeL < 1e-4 && substance) {
+      if (isPureNonAqueousLiquid && substance.density > 0) {
+        // 空杯倒入纯有机液体（液体石蜡/四氯化碳/食用油/无水乙醇等）：严格保持无水，仅增加其自身体积
+        vessel.volumeL += (moles * substance.molarMass) / (substance.density * 1000);
+      } else if (substance.id !== "H2O" && substance.id !== "DistilledWater") {
+        // 空杯直接以"溶解态(水溶液)"加入电解质/酸碱盐/气体水溶液：默认配入 50 mL 蒸馏水作为溶剂，
+        // 避免出现"0.05 mol NaCl 只有 1 mL 体积且 H2O=0 导致一切水合/酸碱反应失效"的失真状态！
+        const defaultWaterMl = 50;
+        vessel.moles.set("H2O", (vessel.moles.get("H2O") ?? 0) + defaultWaterMl / 18.015);
+        vessel.volumeL += defaultWaterMl / 1000;
+      }
     }
     engine.addReagentWithThermalEffect(vessel, substanceId, moles);
     // 差分基线取在"试剂已投入、Tick 尚未推进"的时刻：投料本身是操作输入，

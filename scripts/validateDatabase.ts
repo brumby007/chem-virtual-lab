@@ -10,6 +10,8 @@
 import { ALL_SUBSTANCES, SUBSTANCE_BATCHES } from "../src/data/substances/index";
 import { SUBSTANCES_V2 } from "../src/data/substances/merged";
 import { IONS } from "../src/data/ions";
+import { KSP_TABLE, COMPLEX_FORMATIONS } from "../src/data/equilibriumTables";
+import { SUBSTANCE_ID_ALIASES, COMPOSITE_SUBSTANCE_RECIPES } from "../src/data/substanceAliases";
 import type { Substance } from "../src/types/chemistry";
 
 // ---------------------------------------------------------------------------
@@ -35,7 +37,8 @@ function parseFormula(formula: string): Record<string, number> {
   };
 
   const parseMain = (s: string): Record<string, number> => {
-    const tokens = s.match(/([A-Z][a-z]?|\(|\)|\d+)/g) ?? [];
+    const normalized = s.replace(/\[/g, "(").replace(/\]/g, ")");
+    const tokens = normalized.match(/([A-Z][a-z]?|\(|\)|\d+)/g) ?? [];
     const stack: Record<string, number>[] = [{}];
     let i = 0;
     while (i < tokens.length) {
@@ -207,6 +210,65 @@ function validateSubstance(s: Substance, seenIds: Set<string>) {
   }
 }
 
+function isKnownSpecies(id: string): boolean {
+  return Boolean(SUBSTANCES_V2[id] || IONS[id]);
+}
+
+function validateRuleReferences() {
+  // 5a) KSP_TABLE 物质与阴阳离子存在性 + 电荷平衡
+  for (const [substanceId, entry] of Object.entries(KSP_TABLE)) {
+    if (!SUBSTANCES_V2[substanceId]) {
+      err(`KSP:${substanceId}`, `KSP_TABLE 引用了未知沉淀物质 "${substanceId}"`);
+    }
+    const cat = IONS[entry.cationIonId];
+    const an = IONS[entry.anionIonId];
+    if (!cat) err(`KSP:${substanceId}`, `KSP_TABLE 引用了未知阳离子 "${entry.cationIonId}"`);
+    if (!an) err(`KSP:${substanceId}`, `KSP_TABLE 引用了未知阴离子 "${entry.anionIonId}"`);
+    if (cat && an) {
+      const net = cat.charge * entry.cationStoich + an.charge * entry.anionStoich;
+      if (net !== 0) {
+        err(`KSP:${substanceId}`, `KSP_TABLE 电荷不守恒：净电荷 = ${net}`);
+      }
+    }
+  }
+
+  // 5b) COMPLEX_FORMATIONS 中心离子、配体、产物配离子存在性
+  for (const cf of COMPLEX_FORMATIONS) {
+    if (!isKnownSpecies(cf.centerIonId)) {
+      err(`CF:${cf.id}`, `COMPLEX_FORMATIONS 引用了未知中心离子 "${cf.centerIonId}"`);
+    }
+    if (!isKnownSpecies(cf.ligandId)) {
+      err(`CF:${cf.id}`, `COMPLEX_FORMATIONS 引用了未知配体 "${cf.ligandId}"`);
+    }
+    if (!isKnownSpecies(cf.productIonId)) {
+      err(`CF:${cf.id}`, `COMPLEX_FORMATIONS 引用了未知配离子 "${cf.productIonId}"`);
+    }
+  }
+
+  // 5c) redoxHalfReactions 中所有物种存在性
+  for (const s of Object.values(SUBSTANCES_V2)) {
+    for (const half of s.redoxHalfReactions ?? []) {
+      for (const p of [...half.oxidizedSide, ...half.reducedSide]) {
+        if (!isKnownSpecies(p.ionId)) {
+          err(`${s.id}:${half.id}`, `氧化还原半反应引用了未知物种 "${p.ionId}"`);
+        }
+      }
+    }
+  }
+
+  // 5d) 别名与复合配方表引用校验
+  for (const [alias, target] of Object.entries(SUBSTANCE_ID_ALIASES)) {
+    if (!SUBSTANCES_V2[alias]) warn(`ALIAS:${alias}`, `别名源 "${alias}" 不在 SUBSTANCES_V2 中`);
+    if (!SUBSTANCES_V2[target]) err(`ALIAS:${alias}`, `别名目标 "${target}" 不在 SUBSTANCES_V2 中`);
+  }
+  for (const [compId, items] of Object.entries(COMPOSITE_SUBSTANCE_RECIPES)) {
+    if (!SUBSTANCES_V2[compId]) warn(`RECIPE:${compId}`, `复合配方 "${compId}" 不在 SUBSTANCES_V2 中`);
+    for (const it of items) {
+      if (!SUBSTANCES_V2[it.id]) err(`RECIPE:${compId}`, `复合配方引用了未知组分 "${it.id}"`);
+    }
+  }
+}
+
 function main() {
   console.log("================ 物质数据库完整性校验 ================\n");
 
@@ -225,6 +287,7 @@ function main() {
   for (const substance of Object.values(SUBSTANCES_V2)) {
     validateSubstance(substance, seenIds);
   }
+  validateRuleReferences();
 
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level === "warning");

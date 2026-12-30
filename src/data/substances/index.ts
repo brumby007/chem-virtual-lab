@@ -9,6 +9,7 @@ import { ORGANIC_COMPOUNDS } from "./05_organic_compounds";
 import { INDICATORS_REAGENTS } from "./06_indicators_reagents";
 import { SOLVENTS_CATALYSTS_MINERALS } from "./07_solvents_catalysts_minerals";
 import { DAILY_BIOCHEM } from "./08_daily_biochem";
+import { PRECIPITATES_PRODUCTS } from "./09_precipitates_products";
 
 export const SUBSTANCE_BATCHES: Record<string, Record<string, Substance>> = {
   "01_elements": ELEMENTS,
@@ -19,6 +20,7 @@ export const SUBSTANCE_BATCHES: Record<string, Record<string, Substance>> = {
   "06_indicators_reagents": INDICATORS_REAGENTS,
   "07_solvents_catalysts_minerals": SOLVENTS_CATALYSTS_MINERALS,
   "08_daily_biochem": DAILY_BIOCHEM,
+  "09_precipitates_products": PRECIPITATES_PRODUCTS,
 };
 
 export const ALL_SUBSTANCES: Record<string, Substance> = Object.assign(

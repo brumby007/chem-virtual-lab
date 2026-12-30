@@ -205,7 +205,7 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
 
     const lab = useLabStore.getState();
     const vid = lab.addVessel("待测液(未知浓度)");
-    lab.addReagentDissolved(vid, trueSubstanceId, trueConcentration * trueVolumeL);
+    lab.addReagentDissolved(vid, trueSubstanceId, trueConcentration * trueVolumeL, trueVolumeL * 1000);
 
     set({
       titration: {
@@ -231,7 +231,7 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
     const t = get().titration;
     if (!t || !t.analyteVesselId) return;
     const moles = (volumeMl / 1000) * t.titrantConcentration;
-    useLabStore.getState().addReagentDissolved(t.analyteVesselId, t.titrantSubstanceId, moles);
+    useLabStore.getState().addReagentDissolved(t.analyteVesselId, t.titrantSubstanceId, moles, volumeMl);
     set({ titration: { ...t, volumeAddedMl: t.volumeAddedMl + volumeMl } });
   },
 

@@ -42,7 +42,7 @@ export default function DosingModal({ substance, onClose }: { substance: Substan
     if (isSolid && asSolidPile) {
       addReagentSolid(vid, substance.id, moles);
     } else {
-      addReagentDissolved(vid, substance.id, moles);
+      addReagentDissolved(vid, substance.id, moles, mode === "volumeConc" ? volumeMl : undefined);
     }
     onClose();
   };

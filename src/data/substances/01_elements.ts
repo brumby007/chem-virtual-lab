@@ -62,6 +62,8 @@ export const ELEMENTS: Record<string, Substance> = {
     specificHeat: 1.023, polarityLogP: -3.0, deltaHf: 0, entropyS: 32.7,
     safety: { health: 1, flammability: 3, instability: 1 },
     colorSolid: { r: 200, g: 200, b: 200, a: 1 },
+    redoxHalfReactions: [ { id: "Mg2+/Mg", description: "Mg2+ + 2e- -> Mg", electrons: 2, E0: -2.37, medium: "any",
+      oxidizedSide: [{ ionId: "Mg2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Mg", stoichiometry: 1 }] } ],
   },
   "Ca": {
     id: "Ca", nameZh: "钙", nameEn: "Calcium", formula: "Ca", category: "metal",
@@ -80,6 +82,8 @@ export const ELEMENTS: Record<string, Substance> = {
     specificHeat: 0.301, polarityLogP: -3.0, deltaHf: 0, entropyS: 55.0,
     safety: { health: 2, flammability: 2, instability: 1, special: ["W"] },
     flameTestColor: { wavelengthNm: 646, colorRGB: { r: 255, g: 30, b: 30, a: 1 } },
+    redoxHalfReactions: [ { id: "Sr2+/Sr", description: "Sr2+ + 2e- -> Sr", electrons: 2, E0: -2.89, medium: "any",
+      oxidizedSide: [{ ionId: "Sr2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Sr", stoichiometry: 1 }] } ],
   },
   "Ba": {
     id: "Ba", nameZh: "钡", nameEn: "Barium", formula: "Ba", category: "metal",
@@ -88,6 +92,8 @@ export const ELEMENTS: Record<string, Substance> = {
     specificHeat: 0.204, polarityLogP: -3.0, deltaHf: 0, entropyS: 62.8,
     safety: { health: 3, flammability: 2, instability: 2, special: ["W"] },
     flameTestColor: { wavelengthNm: 524, colorRGB: { r: 120, g: 255, b: 140, a: 1 } },
+    redoxHalfReactions: [ { id: "Ba2+/Ba", description: "Ba2+ + 2e- -> Ba", electrons: 2, E0: -2.91, medium: "any",
+      oxidizedSide: [{ ionId: "Ba2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Ba", stoichiometry: 1 }] } ],
   },
   "Al": {
     id: "Al", nameZh: "铝", nameEn: "Aluminum", formula: "Al", category: "metal",
@@ -96,6 +102,8 @@ export const ELEMENTS: Record<string, Substance> = {
     specificHeat: 0.897, polarityLogP: -3.0, deltaHf: 0, entropyS: 28.3,
     safety: { health: 1, flammability: 1, instability: 0 },
     colorSolid: { r: 190, g: 195, b: 200, a: 1 },
+    redoxHalfReactions: [ { id: "Al3+/Al", description: "Al3+ + 3e- -> Al", electrons: 3, E0: -1.66, medium: "any",
+      oxidizedSide: [{ ionId: "Al3+", stoichiometry: 1 }], reducedSide: [{ ionId: "Al", stoichiometry: 1 }] } ],
   },
   "Ti": {
     id: "Ti", nameZh: "钛", nameEn: "Titanium", formula: "Ti", category: "metal",
@@ -118,6 +126,8 @@ export const ELEMENTS: Record<string, Substance> = {
     molarMass: 51.996, stateAtSTP: "solid", density: 7.19, meltingPoint: 1907, boilingPoint: 2671,
     specificHeat: 0.449, polarityLogP: -3.0, deltaHf: 0, entropyS: 23.8,
     safety: { health: 1, flammability: 0, instability: 0 },
+    redoxHalfReactions: [ { id: "Cr3+/Cr", description: "Cr3+ + 3e- -> Cr", electrons: 3, E0: -0.74, medium: "any",
+      oxidizedSide: [{ ionId: "Cr3+", stoichiometry: 1 }], reducedSide: [{ ionId: "Cr", stoichiometry: 1 }] } ],
   },
   "Mn": {
     id: "Mn", nameZh: "锰", nameEn: "Manganese", formula: "Mn", category: "metal",
@@ -125,6 +135,8 @@ export const ELEMENTS: Record<string, Substance> = {
     molarMass: 54.938, stateAtSTP: "solid", density: 7.21, meltingPoint: 1246, boilingPoint: 2061,
     specificHeat: 0.479, polarityLogP: -3.0, deltaHf: 0, entropyS: 32.0,
     safety: { health: 1, flammability: 1, instability: 0 },
+    redoxHalfReactions: [ { id: "Mn2+/Mn", description: "Mn2+ + 2e- -> Mn", electrons: 2, E0: -1.18, medium: "any",
+      oxidizedSide: [{ ionId: "Mn2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Mn", stoichiometry: 1 }] } ],
   },
   "Fe": {
     id: "Fe", nameZh: "铁", nameEn: "Iron", formula: "Fe", category: "metal",
@@ -140,6 +152,8 @@ export const ELEMENTS: Record<string, Substance> = {
     molarMass: 58.933, stateAtSTP: "solid", density: 8.9, meltingPoint: 1495, boilingPoint: 2927,
     specificHeat: 0.421, polarityLogP: -3.0, deltaHf: 0, entropyS: 30.0,
     safety: { health: 1, flammability: 0, instability: 0 },
+    redoxHalfReactions: [ { id: "Co2+/Co", description: "Co2+ + 2e- -> Co", electrons: 2, E0: -0.28, medium: "any",
+      oxidizedSide: [{ ionId: "Co2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Co", stoichiometry: 1 }] } ],
   },
   "Ni": {
     id: "Ni", nameZh: "镍", nameEn: "Nickel", formula: "Ni", category: "metal",
@@ -147,6 +161,8 @@ export const ELEMENTS: Record<string, Substance> = {
     molarMass: 58.693, stateAtSTP: "solid", density: 8.91, meltingPoint: 1455, boilingPoint: 2913,
     specificHeat: 0.444, polarityLogP: -3.0, deltaHf: 0, entropyS: 29.9,
     safety: { health: 1, flammability: 0, instability: 0 },
+    redoxHalfReactions: [ { id: "Ni2+/Ni", description: "Ni2+ + 2e- -> Ni", electrons: 2, E0: -0.25, medium: "any",
+      oxidizedSide: [{ ionId: "Ni2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Ni", stoichiometry: 1 }] } ],
   },
   "Cu": {
     id: "Cu", nameZh: "铜", nameEn: "Copper", formula: "Cu", category: "metal",
@@ -194,6 +210,8 @@ export const ELEMENTS: Record<string, Substance> = {
     specificHeat: 0.228, polarityLogP: -3.0, deltaHf: 0, entropyS: 51.2,
     safety: { health: 1, flammability: 0, instability: 0 },
     colorSolid: { r: 210, g: 210, b: 215, a: 1 },
+    redoxHalfReactions: [ { id: "Sn2+/Sn", description: "Sn2+ + 2e- -> Sn", electrons: 2, E0: -0.14, medium: "any",
+      oxidizedSide: [{ ionId: "Sn2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Sn", stoichiometry: 1 }] } ],
   },
   "Sb": {
     id: "Sb", nameZh: "锑", nameEn: "Antimony", formula: "Sb", category: "metal",
@@ -241,6 +259,8 @@ export const ELEMENTS: Record<string, Substance> = {
     specificHeat: 0.129, polarityLogP: -3.0, deltaHf: 0, entropyS: 64.8,
     safety: { health: 3, flammability: 0, instability: 0 },
     colorSolid: { r: 100, g: 100, b: 110, a: 1 },
+    redoxHalfReactions: [ { id: "Pb2+/Pb", description: "Pb2+ + 2e- -> Pb", electrons: 2, E0: -0.13, medium: "any",
+      oxidizedSide: [{ ionId: "Pb2+", stoichiometry: 1 }], reducedSide: [{ ionId: "Pb", stoichiometry: 1 }] } ],
   },
   "Bi": {
     id: "Bi", nameZh: "铋", nameEn: "Bismuth", formula: "Bi", category: "metal",
@@ -309,7 +329,7 @@ export const ELEMENTS: Record<string, Substance> = {
     molarMass: 253.808, stateAtSTP: "solid", density: 4.93, meltingPoint: 113.7, boilingPoint: 184.3,
     specificHeat: 0.145, polarityLogP: 2.49, deltaHf: 0, entropyS: 116.1,
     safety: { health: 2, flammability: 1, instability: 0 },
-    colorSolid: { r: 60, g: 20, b: 80, a: 1 }, colorGas: { r: 150, g: 50, b: 170, a: 0.6 },
+    colorSolid: { r: 60, g: 20, b: 80, a: 1 }, colorAq: { r: 180, g: 100, b: 25, a: 0.85 }, colorGas: { r: 150, g: 50, b: 170, a: 0.6 },
     odorTag: "刺激性气味",
     redoxHalfReactions: [ { id: "I2/I-", description: "I2 + 2e- -> 2I-", electrons: 2, E0: 0.54, medium: "any",
       oxidizedSide: [{ ionId: "I2", stoichiometry: 1 }], reducedSide: [{ ionId: "I-", stoichiometry: 2 }] } ],

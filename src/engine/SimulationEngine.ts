@@ -3,6 +3,7 @@
 import type { Ion, Substance, SolverEvent, SafetyIncident, Vessel } from "../types/chemistry";
 import { SUBSTANCES_V2 } from "../data/substances/merged";
 import { IONS } from "../data/ions";
+import { canonicalSubstanceId, COMPOSITE_SUBSTANCE_RECIPES } from "../data/substanceAliases";
 import { addMoles, cloneVessel, getMoles, setMoles, solidKey, createVessel } from "./utils/vesselHelpers";
 
 import { phaseSolverTick } from "./solvers/phaseSolver";
@@ -38,16 +39,45 @@ export class SimulationEngine {
     return createVessel(id, initialTemperatureC, volumeL);
   }
 
+  /** 将前端/旧版物质 ID 规范化为求解器统一使用的物种 ID（若目标已在当前库中存在） */
+  resolveSubstanceId(substanceId: string): string {
+    const canonical = canonicalSubstanceId(substanceId);
+    if (this.substances[canonical]) return canonical;
+    return substanceId;
+  }
+
   /**
    * 向容器中加入试剂。强电解质在"可溶解限度内"立即完全解离为离子；
    * 弱电解质/未知解离属性物质保持中性分子态摩尔数，供酸碱求解器动态计算电离度。
    */
   addReagent(vessel: Vessel, substanceId: string, moles: number): void {
-    const substance = this.substances[substanceId];
-    if (!substance) throw new Error(`未知物质: ${substanceId}`);
+    if (!this.substances[substanceId]) {
+      const resolved = this.resolveSubstanceId(substanceId);
+      if (!this.substances[resolved]) throw new Error(`未知物质: ${substanceId}`);
+      substanceId = resolved;
+    }
     if (moles <= 0) return;
 
-    if (substance.dissociation?.isStrong) {
+    const recipe = COMPOSITE_SUBSTANCE_RECIPES[substanceId];
+    if (recipe) {
+      for (const comp of recipe) {
+        if (this.substances[comp.id]) {
+          this.addReagent(vessel, comp.id, moles * comp.stoich);
+        }
+      }
+      return;
+    }
+
+    const canonicalId = this.resolveSubstanceId(substanceId);
+    const substance = this.substances[canonicalId];
+    if (!substance) throw new Error(`未知物质: ${substanceId}`);
+
+    if (canonicalId === "H2O" && substanceId === "DistilledWater") {
+      // 通过试剂库直接加入"蒸馏水"时同步更新液相体积
+      vessel.volumeL += (moles * 18.015) / 1000;
+    }
+
+    if (substance.dissociation?.isStrong && substance.dissociation.products.length > 0) {
       for (const product of substance.dissociation.products) {
         // H+ / OH- 不作为独立"字面摩尔数"累加：强酸强碱对 pH 的贡献已经通过其
         // 配对的抗衡离子(Cl-, Na+, SO4^2- 等)在电荷守恒方程中体现；[H+]/[OH-]
@@ -57,7 +87,7 @@ export class SimulationEngine {
         addMoles(vessel, product.ionId, moles * product.stoichiometry);
       }
     } else {
-      addMoles(vessel, substanceId, moles);
+      addMoles(vessel, canonicalId, moles);
     }
   }
 
@@ -72,12 +102,30 @@ export class SimulationEngine {
     moles: number,
     dtSecondsForHeatCapacity = 1
   ): { deltaH_kJ: number; deltaTK: number } {
+    if (!this.substances[substanceId] && !this.substances[this.resolveSubstanceId(substanceId)]) {
+      throw new Error(`未知物质: ${substanceId}`);
+    }
+    const recipe = COMPOSITE_SUBSTANCE_RECIPES[substanceId];
+    if (recipe) {
+      let totalH = 0;
+      let totalT = 0;
+      for (const comp of recipe) {
+        if (this.substances[comp.id]) {
+          const r = this.addReagentWithThermalEffect(vessel, comp.id, moles * comp.stoich, dtSecondsForHeatCapacity);
+          totalH += r.deltaH_kJ;
+          totalT += r.deltaTK;
+        }
+      }
+      return { deltaH_kJ: totalH, deltaTK: totalT };
+    }
+
     const thermoCtx = { substances: this.substances, ions: this.ions };
-    const substance = this.substances[substanceId];
+    const canonicalId = this.resolveSubstanceId(substanceId);
+    const substance = this.substances[canonicalId];
     if (!substance) throw new Error(`未知物质: ${substanceId}`);
 
     let deltaH = 0;
-    if (substance.dissociation?.isStrong) {
+    if (substance.dissociation?.isStrong && substance.dissociation.products.length > 0) {
       // 强电解质瞬间完全解离，其自身摩尔数不会被记录（直接进入离子池），
       // 因此不能用前后快照做差分，须直接按"产物生成焓之和 - 母体生成焓"计算。
       let productsHf = 0;
@@ -100,7 +148,32 @@ export class SimulationEngine {
 
   /** 以固体形式投入过量试剂（供 phaseSolver 按溶解度曲线逐步溶解） */
   addSolidReagent(vessel: Vessel, substanceId: string, moles: number): void {
-    addMoles(vessel, solidKey(substanceId), moles);
+    const recipe = COMPOSITE_SUBSTANCE_RECIPES[substanceId];
+    if (recipe) {
+      for (const comp of recipe) {
+        if (this.substances[comp.id]) {
+          addMoles(vessel, solidKey(comp.id), moles * comp.stoich);
+        }
+      }
+      return;
+    }
+    const canonicalId = this.resolveSubstanceId(substanceId);
+    addMoles(vessel, solidKey(canonicalId), moles);
+  }
+
+  /** 将容器 moles 中可能由外部直接写入的别名键（含 (s)/(g) 后缀）合并到规范键 */
+  private normalizeVesselMoles(vessel: Vessel): void {
+    for (const [key, n] of Array.from(vessel.moles.entries())) {
+      if (n <= 0) continue;
+      const suffixMatch = key.match(/\((s|g)\)$/);
+      const suffix = suffixMatch ? suffixMatch[0] : "";
+      const bare = suffix ? key.slice(0, -suffix.length) : key;
+      const canonical = this.resolveSubstanceId(bare);
+      if (canonical !== bare) {
+        vessel.moles.delete(key);
+        addMoles(vessel, `${canonical}${suffix}`, n);
+      }
+    }
   }
 
   /** 推进一个时间步长 dtSeconds（秒），返回本次 Tick 的事件与安全事故日志 */
@@ -114,29 +187,43 @@ export class SimulationEngine {
     // 将容器体积视为水相体积）。
     waterMassG?: number
   ): TickResult {
+    this.normalizeVesselMoles(vessel);
     const events: SolverEvent[] = [];
     const incidents: SafetyIncident[] = [];
     const previousTemperatureK = vessel.temperatureK;
     let totalDeltaH = 0;
     if (waterMassG === undefined) {
-      if (vessel.moles.has("H2O")) {
-        waterMassG = (vessel.moles.get("H2O") ?? 0) * 18.015;
-      } else {
-        let hasNonWaterLiquid = false;
-        for (const [k, n] of vessel.moles.entries()) {
-          if (n <= 1e-12) continue;
-          const bare = k.replace(/\((s|g|l)\)$/, "");
-          const s = this.substances[bare];
-          if (s && s.stateAtSTP === "liquid" && bare !== "H2O") { hasNonWaterLiquid = true; break; }
+      // 检查是否存在宏观非水有机溶剂液相（体积占比 > 20% 或无水纯有机液体，如液体石蜡/四氯化碳），
+      // 稀释溶质（如 1 L 水溶液中的 0.1 mol 乙酸乙酯 ≈ 10 mL，仅占 1%）不改变水作为主体溶剂的事实！
+      let nonWaterLiquidVolL = 0;
+      for (const [k, n] of vessel.moles.entries()) {
+        if (n <= 1e-12) continue;
+        const bare = k.replace(/\((s|g|l)\)$/, "");
+        if (bare === "H2O") continue;
+        const s = this.substances[bare];
+        if (s && s.stateAtSTP === "liquid") {
+          const dens = s.density > 0 ? s.density : 1;
+          nonWaterLiquidVolL += (n * s.molarMass) / (dens * 1000);
         }
-        waterMassG = !hasNonWaterLiquid && vessel.volumeL > 1e-9 ? vessel.volumeL * 1000 : 0;
+      }
+      const literalWaterG = (vessel.moles.get("H2O") ?? 0) * 18.015;
+      const isBulkNonWater = vessel.volumeL > 1e-9 && nonWaterLiquidVolL >= vessel.volumeL * 0.5 && literalWaterG < 1.0;
+      if (isBulkNonWater) {
+        waterMassG = literalWaterG;
+      } else if (vessel.volumeL > 1e-9) {
+        // 对水溶液容器：若未显式注入满额 H2O（兼容 createVessel("v", 25, 1.0) 旧式单测），
+        // 即使反应中途生成了 0.02 mol H2O，真实水相质量仍不少于 (volumeL - 有机相体积)*1000 g！
+        const implicitWaterG = Math.max(0, vessel.volumeL - nonWaterLiquidVolL) * 1000;
+        waterMassG = Math.max(literalWaterG, implicitWaterG);
+      } else {
+        waterMassG = literalWaterG;
       }
     }
 
-    const phaseCtx = { substances: this.substances };
+    const phaseCtx = { substances: this.substances, ions: this.ions };
     const acidBaseCtx = { substances: this.substances, ions: this.ions };
-    const precipCtx = { substances: this.substances };
-    const coordCtx = { substances: this.substances };
+    const precipCtx = { substances: this.substances, ions: this.ions };
+    const coordCtx = { substances: this.substances, ions: this.ions };
     const redoxCtx = { substances: this.substances };
     const thermoCtx = { substances: this.substances, ions: this.ions };
     const organicCtx = { substances: this.substances };
@@ -168,7 +255,7 @@ export class SimulationEngine {
       applyThermalChange(vessel, deltaH0, thermoCtx, dtSeconds, true);
     }
 
-    // 2. 酸碱平衡 / pH（只读计算，不改变物质的量，但会写入 history）
+    // 2. 酸碱平衡 / pH
     events.push(...acidBaseSolverTick(vessel, acidBaseCtx, tSeconds));
     // H+/OH- 是 pH 求解缓存，不是持续累积的反应物池：以本步求解结果作为后续焓差基线，
     // 避免跨 Tick 的缓存微调被误算成化学反应的"幻影 ΔH"。
@@ -187,6 +274,14 @@ export class SimulationEngine {
     // 6. 热力学：结算 1/3/4/5 步骤造成的焓变并更新温度
     {
       // 用"水合反应之后"的快照做基线，避免 1.5 步已经结算过的焓变被重复计入。
+      // 同时同步最新 pH 对应的 H+/OH- 缓存，使沉淀中和/金属耗酸的真实焓变准确体现且不夹带缓存漂移
+      const postPH = solveExactPH(vessel, acidBaseCtx);
+      const V = Math.max(vessel.volumeL, 1e-9);
+      setMoles(vessel, "H+", postPH.Hplus * V);
+      setMoles(vessel, "OH-", postPH.OHminus * V);
+      if (vessel.history.length > 0) {
+        vessel.history[vessel.history.length - 1].pH = postPH.pH;
+      }
       const deltaH = computeDeltaH(snapshotAfterHydration, vessel.moles, thermoCtx);
       totalDeltaH += deltaH;
       applyThermalChange(vessel, deltaH, thermoCtx, dtSeconds, false);
